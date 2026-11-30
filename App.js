@@ -9907,14 +9907,18 @@ function App() {
                 l onglet Photos (reset sinon). */}
             {photosUnread > 0 && bottomTab !== 'photos' && (
               <View style={{
-                position: 'absolute', top: -7, right: -12,
-                minWidth: 20, height: 20, borderRadius: 6,
+                // Ancree par la GAUCHE (et non par la droite) : le chiffre
+                // grandit vers l exterieur de l icone au lieu de la recouvrir.
+                // L icone fait 22 px de large ; la pastille n en mord que le
+                // coin haut-droit (~6 px).
+                position: 'absolute', top: -10, left: 17,
+                minWidth: 18, height: 18, borderRadius: 6,
                 paddingHorizontal: 4,
                 backgroundColor: C.primary,
                 alignItems: 'center', justifyContent: 'center',
-                borderWidth: 2, borderColor: C.bg,
+                borderWidth: 1.5, borderColor: C.bg,
               }}>
-                <Text style={{ color: '#fff', fontSize: 11, fontFamily: 'Montserrat-SemiBold', lineHeight: lh(11, 13, 'Montserrat') }}>
+                <Text style={{ color: '#fff', fontSize: 10, fontFamily: 'Montserrat-SemiBold', lineHeight: lh(10, 12, 'Montserrat') }}>
                   {photosUnread > 99 ? '99+' : photosUnread}
                 </Text>
               </View>
