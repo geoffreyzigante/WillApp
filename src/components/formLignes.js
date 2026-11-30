@@ -178,7 +178,7 @@ const textePastille = { fontFamily: 'Montserrat', fontSize: 14, color: V.texte, 
 // Une epreuve = une ligne : nom a gauche, distance · heure · D+ a droite.
 // Largeurs fixes : d une ligne a l autre, les pastilles font des colonnes.
 export function LigneEpreuve({
-  label, km, time, elevation, placeholderNom, kmManque, erreur, apercu,
+  label, km, time, elevation, placeholderNom, kmManque, erreur, mode, onMode, typeDispo, titre,
   onLabel, onKm, onElevation, onHeure, onRetirer, onBlur, coinHaut, coinBas,
 }) {
   // La pastille entiere donne le focus a son champ : le TextInput ne fait que
@@ -187,19 +187,26 @@ export function LigneEpreuve({
   const refKm = useRef(null);
   const refDenivele = useRef(null);
   return (
-    <Ligne seule erreur={erreur} aide={apercu} coinHaut={coinHaut} coinBas={coinBas}>
+    <Ligne seule erreur={erreur} coinHaut={coinHaut} coinBas={coinBas}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38 }}>
-        <Champ
-          value={label}
-          onChangeText={onLabel}
-          onBlur={onBlur}
-          aGauche
-          placeholder={placeholderNom}
-          accessibilityLabel="Nom de l'épreuve"
-          autoCapitalize="sentences"
-          maxLength={40}
-          style={{ flex: 1, fontSize: 14 }}
-        />
+        {mode === 'nom' ? (
+          <Champ
+            value={label}
+            onChangeText={onLabel}
+            onBlur={onBlur}
+            aGauche
+            placeholder={placeholderNom}
+            accessibilityLabel="Nom de l'épreuve"
+            autoCapitalize="sentences"
+            maxLength={40}
+            style={{ flex: 1, fontSize: 14 }}
+          />
+        ) : (
+          // Nom genere : on montre ce que verront les coureurs, pas un champ vide.
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: 'Montserrat', fontSize: 14, color: V.texte, paddingLeft: 2 }}>
+            {titre || 'Distance'}
+          </Text>
+        )}
         <TouchableOpacity
           activeOpacity={1}
           onPress={() => refKm.current?.focus()}
@@ -247,6 +254,21 @@ export function LigneEpreuve({
         >
           <Text style={{ fontFamily: 'Montserrat', fontSize: 13, color: V.placeholder }}>✕</Text>
         </TouchableOpacity>
+      </View>
+      {/* Comment l epreuve s affiche : distance seule, type + distance, ou nom libre. */}
+      <View style={{ flexDirection: 'row', gap: 6, paddingBottom: 10 }}>
+        {[['distance', 'Distance'], ...(typeDispo ? [['type', 'Type + distance']] : []), ['nom', 'Nom perso']].map(([m, l]) => (
+          <TouchableOpacity
+            key={m}
+            onPress={() => onMode(m)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityState={{ selected: mode === m }}
+            style={{ height: 28, paddingHorizontal: 10, borderRadius: 999, justifyContent: 'center', backgroundColor: mode === m ? C.orga : V.champ }}
+          >
+            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 12, color: mode === m ? '#fff' : V.libelle }}>{l}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
     </Ligne>
   );

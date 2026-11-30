@@ -515,6 +515,16 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
     const url = Platform.OS === 'ios' ? `http://maps.apple.com/?q=${q}` : `geo:0,0?q=${q}`;
     Linking.openURL(url).catch(() => {});
   };
+  // Trois facons d afficher une epreuve : « 10 km », « Trail 10 km », ou un nom libre.
+  const modeCourse = (c) => (c.label_only ? 'nom' : String(c.label || '').trim() ? 'type' : 'distance');
+  const changerMode = (i, m) => {
+    const patch = m === 'nom' ? { label: '', label_only: true }
+      : m === 'type' ? { label: displayEventType(type), label_only: false }
+      : { label: '', label_only: false };
+    const suivantes = courses.map((c, idx) => (idx === i ? { ...c, ...patch } : c));
+    setCourses(suivantes);
+    valider.distances(suivantes);
+  };
   const ajouterCourse = () =>
     setCourses(l => [...l, { _k: nouvelleCle(), label: '', label_only: false, km: '', time: '', elevation: '' }]);
 
@@ -710,8 +720,11 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
                 elevation={c.elevation}
                 // Pas le type de l event en gris : il se lisait comme un nom par
                 // defaut, alors qu un nom vide s affiche « 10 km » tout court.
-                placeholderNom="Nom (facultatif)"
-                apercu={(c.label || c.km) ? `Affiché : ${raceTitle(c)}` : undefined}
+                placeholderNom="Nom de l'épreuve"
+                mode={modeCourse(c)}
+                onMode={(m) => changerMode(i, m)}
+                typeDispo={!!type}
+                titre={raceTitle(c)}
                 onLabel={(v) => majCourse(i, 'label', v.slice(0, 40))}
                 onKm={(v) => majCourse(i, 'km', v.replace(',', '.').replace(/[^\d.]/g, ''))}
                 onElevation={(v) => majCourse(i, 'elevation', v.replace(/\D/g, '').slice(0, 5))}
@@ -793,7 +806,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
                 onPress={ouvrirCarte}
                 activeOpacity={0.7}
                 accessibilityRole="link"
-                style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, backgroundColor: V.ligne }}
+                style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, backgroundColor: V.ligne }}
               >
                 <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.orga }}>Voir sur la carte ↗</Text>
               </TouchableOpacity>
