@@ -9901,18 +9901,20 @@ function App() {
         <TouchableOpacity style={s.navBtn} onPress={() => { setBottomTab('photos'); setOpenedEvent(null); setOrganizerEventPhotosTarget(null); }}>
           <View style={s.navIconWrap}>
             <Icon.Photos size={22} filled={bottomTab === 'photos'} color={bottomTab === 'photos' ? C.primary : C.text} />
-            {/* E3 — pastille rouge unread. Affichee si photosUnread > 0 et
-                qu on n est pas deja sur l onglet Photos (reset sinon). */}
+            {/* E3 — pastille unread : carree a coins arrondis, violet coureur
+                (le rouge d erreur n a pas sa place sur une bonne nouvelle).
+                Affichee si photosUnread > 0 et qu on n est pas deja sur
+                l onglet Photos (reset sinon). */}
             {photosUnread > 0 && bottomTab !== 'photos' && (
               <View style={{
-                position: 'absolute', top: -3, right: -8,
-                minWidth: 16, height: 16, borderRadius: 8,
+                position: 'absolute', top: -7, right: -12,
+                minWidth: 20, height: 20, borderRadius: 6,
                 paddingHorizontal: 4,
-                backgroundColor: C.error,
+                backgroundColor: C.primary,
                 alignItems: 'center', justifyContent: 'center',
-                borderWidth: 1.5, borderColor: C.bg,
+                borderWidth: 2, borderColor: C.bg,
               }}>
-                <Text style={{ color: '#fff', fontSize: 10, fontFamily: 'Montserrat-SemiBold', lineHeight: lh(10, 11, 'Montserrat') }}>
+                <Text style={{ color: '#fff', fontSize: 11, fontFamily: 'Montserrat-SemiBold', lineHeight: lh(11, 13, 'Montserrat') }}>
                   {photosUnread > 99 ? '99+' : photosUnread}
                 </Text>
               </View>
