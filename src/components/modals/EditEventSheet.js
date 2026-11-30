@@ -720,10 +720,14 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
                 elevation={c.elevation}
                 // Pas le type de l event en gris : il se lisait comme un nom par
                 // defaut, alors qu un nom vide s affiche « 10 km » tout court.
-                placeholderNom="Nom de l'épreuve"
+                placeholderNom="Ex. Les Crêtes"
                 mode={modeCourse(c)}
                 onMode={(m) => changerMode(i, m)}
-                typeDispo={!!type}
+                exemples={{
+                  distance: c.km ? `${c.km} km` : '10 km',
+                  type: type ? `${displayEventType(type)} ${c.km || '10'} km` : null,
+                  nom: c.label_only && c.label.trim() ? c.label.trim() : 'Nom libre',
+                }}
                 titre={raceTitle(c)}
                 onLabel={(v) => majCourse(i, 'label', v.slice(0, 40))}
                 onKm={(v) => majCourse(i, 'km', v.replace(',', '.').replace(/[^\d.]/g, ''))}

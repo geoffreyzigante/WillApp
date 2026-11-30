@@ -178,7 +178,7 @@ const textePastille = { fontFamily: 'Montserrat', fontSize: 14, color: V.texte, 
 // Une epreuve = une ligne : nom a gauche, distance · heure · D+ a droite.
 // Largeurs fixes : d une ligne a l autre, les pastilles font des colonnes.
 export function LigneEpreuve({
-  label, km, time, elevation, placeholderNom, kmManque, erreur, mode, onMode, typeDispo, titre,
+  label, km, time, elevation, placeholderNom, kmManque, erreur, mode, onMode, exemples, titre,
   onLabel, onKm, onElevation, onHeure, onRetirer, onBlur, coinHaut, coinBas,
 }) {
   // La pastille entiere donne le focus a son champ : le TextInput ne fait que
@@ -204,7 +204,7 @@ export function LigneEpreuve({
         ) : (
           // Nom genere : on montre ce que verront les coureurs, pas un champ vide.
           <Text numberOfLines={1} style={{ flex: 1, fontFamily: 'Montserrat', fontSize: 14, color: V.texte, paddingLeft: 2 }}>
-            {titre || 'Distance'}
+            {titre || 'Renseigne la distance'}
           </Text>
         )}
         <TouchableOpacity
@@ -256,17 +256,18 @@ export function LigneEpreuve({
         </TouchableOpacity>
       </View>
       {/* Comment l epreuve s affiche : distance seule, type + distance, ou nom libre. */}
-      <View style={{ flexDirection: 'row', gap: 6, paddingBottom: 10 }}>
-        {[['distance', 'Distance'], ...(typeDispo ? [['type', 'Type + distance']] : []), ['nom', 'Nom perso']].map(([m, l]) => (
+      <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 12, color: V.libelle, marginBottom: 6 }}>Affichage pour les coureurs</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 10 }}>
+        {[['distance', exemples.distance], ...(exemples.type ? [['type', exemples.type]] : []), ['nom', exemples.nom]].map(([m, l]) => (
           <TouchableOpacity
             key={m}
             onPress={() => onMode(m)}
             activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityState={{ selected: mode === m }}
-            style={{ height: 28, paddingHorizontal: 10, borderRadius: 999, justifyContent: 'center', backgroundColor: mode === m ? C.orga : V.champ }}
+            style={{ height: 30, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: mode === m ? C.orga : V.champ }}
           >
-            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 12, color: mode === m ? '#fff' : V.libelle }}>{l}</Text>
+            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 13, color: mode === m ? '#fff' : V.texte }}>{l}</Text>
           </TouchableOpacity>
         ))}
       </View>
