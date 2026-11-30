@@ -14,7 +14,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView,
-  Alert, Share, Switch, KeyboardAvoidingView, Platform, ActivityIndicator, Linking,
+  Alert, Share, Switch, KeyboardAvoidingView, Platform, ActivityIndicator, Linking, TextInput,
 } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -60,6 +60,11 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
   const [pinOuvert, setPinOuvert] = useState(false);
   const [pinSaisi, setPinSaisi] = useState('');
   const [pinBusy, setPinBusy] = useState(false);
+  // Double validation de la suppression : le serveur repond 409
+  // CONFIRMATION_REQUISE pour un event valide ; on demande alors de taper le
+  // nom de l event avant de renvoyer la suppression.
+  const [supprConfirm, setSupprConfirm] = useState(null); // { name, paid, hasPhotos } | null
+  const [supprSaisi, setSupprSaisi] = useState('');
   // Carte depliee : les photos (miniatures, archives) et la feuille de partage.
   const [photosData, setPhotosData] = useState(null);
   const [partageOuvert, setPartageOuvert] = useState(false);
@@ -246,27 +251,42 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
         {
           text: 'Supprimer',
           style: 'destructive',
-          onPress: async () => {
-            setDeleting(true);
-            try {
-              const r = await organizerApiFetch(`/organizer/event/${event.code}`, {
-                method: 'DELETE',
-              });
-              if (!r.ok) {
-                const data = await r.json().catch(() => ({}));
-                Alert.alert('Erreur', data.error || 'Suppression impossible');
-                setDeleting(false);
-                return;
-              }
-              onDeleted?.();
-            } catch (e) {
-              Alert.alert('Erreur', e.message || 'Erreur réseau');
-              setDeleting(false);
-            }
-          },
+          onPress: () => { supprimer(); },
         },
       ],
     );
+  };
+
+  // confirmName absent : premier appel. Brouillon ou event refuse -> supprime
+  // d un geste. Event valide -> 409 CONFIRMATION_REQUISE : on ouvre la saisie
+  // du nom, puis on renvoie avec confirm_name.
+  const supprimer = async (confirmName) => {
+    setDeleting(true);
+    try {
+      const r = await organizerApiFetch(`/organizer/event/${event.code}`, {
+        method: 'DELETE',
+        ...(confirmName
+          ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm_name: confirmName }) }
+          : {}),
+      });
+      if (!r.ok) {
+        const data = await r.json().catch(() => ({}));
+        if (r.status === 409 && data.code === 'CONFIRMATION_REQUISE') {
+          setSupprSaisi('');
+          setSupprConfirm({ name: data.name || event?.name || '', paid: !!data.paid, hasPhotos: !!data.has_photos });
+          setDeleting(false);
+          return;
+        }
+        Alert.alert('Erreur', data.error || 'Suppression impossible');
+        setDeleting(false);
+        return;
+      }
+      setSupprConfirm(null);
+      onDeleted?.();
+    } catch (e) {
+      Alert.alert('Erreur', e.message || 'Erreur réseau');
+      setDeleting(false);
+    }
   };
 
   const sub = [event.location, event.event_type ? displayEventType(event.event_type) : null].filter(Boolean).join(' · ');
@@ -460,6 +480,55 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
     </>
   );
 
+  const nomSuppressionOk = !!supprConfirm
+    && supprSaisi.trim().toLowerCase() === String(supprConfirm.name || '').trim().toLowerCase();
+  const modalSuppression = (
+    <Modal visible={!!supprConfirm} animationType="fade" transparent onRequestClose={() => setSupprConfirm(null)}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(26,20,38,0.55)', justifyContent: 'center', paddingHorizontal: 24 }}>
+          <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 24 }}>
+            <Text style={{ fontSize: 18, fontFamily: 'Montserrat-SemiBold', color: C.text, marginBottom: 8 }}>
+              Confirmer la suppression
+            </Text>
+            <Text style={{ fontFamily: 'Montserrat', fontSize: 13, color: C.textSoft, marginBottom: 14 }}>
+              {supprConfirm?.paid ? 'Cet event est payé, et il ne sera pas remboursé. ' : ''}
+              {supprConfirm?.hasPhotos ? 'Ses photos et la galerie des coureurs seront supprimées définitivement. ' : 'La suppression est définitive. '}
+              Pour confirmer, tape le nom de l'event :
+            </Text>
+            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.text, marginBottom: 10 }}>
+              {supprConfirm?.name}
+            </Text>
+            <TextInput
+              value={supprSaisi}
+              onChangeText={setSupprSaisi}
+              placeholder="Nom de l'event"
+              placeholderTextColor={C.muted}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoFocus
+              accessibilityLabel="Nom de l'event"
+              style={{ backgroundColor: T.couleur.champFond, borderRadius: 14, paddingHorizontal: 14, height: 48, fontFamily: 'Montserrat', fontSize: 15, color: C.text }}
+            />
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 20 }}>
+              <TouchableOpacity onPress={() => setSupprConfirm(null)} style={{ flex: 1, paddingVertical: 13, borderRadius: 12, alignItems: 'center', backgroundColor: C.orgaClair }}>
+                <Text style={{ color: C.orga, fontSize: 14, fontFamily: 'Montserrat-SemiBold' }}>Annuler</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => supprimer(supprSaisi.trim())}
+                disabled={!nomSuppressionOk || deleting}
+                style={{ flex: 1, paddingVertical: 13, borderRadius: 12, alignItems: 'center', backgroundColor: C.error, opacity: !nomSuppressionOk || deleting ? 0.35 : 1 }}
+              >
+                {deleting
+                  ? <ActivityIndicator color="#fff" />
+                  : <Text style={{ color: '#fff', fontSize: 14, fontFamily: 'Montserrat-SemiBold' }}>Supprimer</Text>}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+
   if (inline) {
     const urlGalerie = `https://will-app.com/event/${event.code}`;
     const pinConnu = isKnownPin(photographerPwd);
@@ -508,6 +577,7 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
         </View>
 
         {modalPin}
+        {modalSuppression}
         <FeuillePartage visible={partageOuvert} code={event.code} onClose={() => setPartageOuvert(false)} />
       </View>
     );
@@ -592,6 +662,7 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
       </SafeAreaView>
 
       {modalPin}
+      {modalSuppression}
     </Modal>
   );
 }
