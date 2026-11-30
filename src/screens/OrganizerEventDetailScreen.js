@@ -330,15 +330,15 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 18 }}>
                 {isComplete ? (
                   <>
-                    <TouchableOpacity onPress={modifier} style={{ flex: 1, backgroundColor: T.couleur.champFond, paddingVertical: 14, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: C.orga, fontSize: 13, fontFamily: 'Montserrat-SemiBold', textAlign: 'center' }}>Modifier les infos</Text>
+                    <TouchableOpacity onPress={modifier} style={{ flex: 1, backgroundColor: T.couleur.champFond, paddingVertical: 14, paddingHorizontal: 8, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: C.orga, fontSize: 12.5, fontFamily: 'Montserrat-SemiBold', textAlign: 'center' }}>Modifier les infos</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       onPress={submitEvent}
                       disabled={submitting}
-                      style={{ flex: 1, backgroundColor: C.orga, paddingVertical: 14, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center', opacity: submitting ? 0.6 : 1 }}
+                      style={{ flex: 1, backgroundColor: C.orga, paddingVertical: 14, paddingHorizontal: 8, borderRadius: 12, alignItems: 'center', justifyContent: 'center', opacity: submitting ? 0.6 : 1 }}
                     >
-                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-SemiBold', textAlign: 'center' }}>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: '#fff', fontSize: 12.5, fontFamily: 'Montserrat-SemiBold', textAlign: 'center' }}>
                         {submitting ? 'Envoi…' : 'Soumettre mon event'}
                       </Text>
                     </TouchableOpacity>
@@ -365,7 +365,7 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
             </TouchableOpacity>
             {!isDraft ? (
               <TouchableOpacity onPress={modifier} style={{ flex: 2, backgroundColor: T.couleur.champFond, paddingVertical: 14, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: C.orga, fontSize: 13, fontFamily: 'Montserrat-SemiBold', textAlign: 'center' }}>Modifier les infos</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: C.orga, fontSize: 12.5, fontFamily: 'Montserrat-SemiBold', textAlign: 'center' }}>Modifier les infos</Text>
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity onPress={sharePublicLink} style={{ flex: 1, backgroundColor: T.couleur.champFond, paddingVertical: 14, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>

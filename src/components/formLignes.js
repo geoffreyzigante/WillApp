@@ -178,7 +178,7 @@ const textePastille = { fontFamily: 'Montserrat', fontSize: 14, color: V.texte, 
 // Une epreuve = une ligne : nom a gauche, distance · heure · D+ a droite.
 // Largeurs fixes : d une ligne a l autre, les pastilles font des colonnes.
 export function LigneEpreuve({
-  label, km, time, elevation, placeholderNom, kmManque, erreur,
+  label, km, time, elevation, placeholderNom, kmManque, erreur, apercu,
   onLabel, onKm, onElevation, onHeure, onRetirer, onBlur, coinHaut, coinBas,
 }) {
   // La pastille entiere donne le focus a son champ : le TextInput ne fait que
@@ -187,7 +187,7 @@ export function LigneEpreuve({
   const refKm = useRef(null);
   const refDenivele = useRef(null);
   return (
-    <Ligne seule erreur={erreur} coinHaut={coinHaut} coinBas={coinBas}>
+    <Ligne seule erreur={erreur} aide={apercu} coinHaut={coinHaut} coinBas={coinBas}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38 }}>
         <Champ
           value={label}

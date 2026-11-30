@@ -31,6 +31,7 @@ import { API_URL } from '../../constants/api';
 import { lh, MARGE_HAUT_FEUILLE } from '../../constants/typo';
 import { EVENT_TYPES, displayEventType, formatDateForForm, isoJourLocal } from '../../utils/format';
 import { REQUIRED_FIELDS } from '../../utils/eventCompletion';
+import { raceTitle } from '../../utils/photo';
 import { CalendarRangeModal } from './CalendarRangeModal';
 import { CropImageModal } from './CropImageModal';
 import {
@@ -707,7 +708,10 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
                 km={c.km}
                 time={c.time}
                 elevation={c.elevation}
-                placeholderNom={type ? displayEventType(type) : 'Nom'}
+                // Pas le type de l event en gris : il se lisait comme un nom par
+                // defaut, alors qu un nom vide s affiche « 10 km » tout court.
+                placeholderNom="Nom (facultatif)"
+                apercu={(c.label || c.km) ? `Affiché : ${raceTitle(c)}` : undefined}
                 onLabel={(v) => majCourse(i, 'label', v.slice(0, 40))}
                 onKm={(v) => majCourse(i, 'km', v.replace(',', '.').replace(/[^\d.]/g, ''))}
                 onElevation={(v) => majCourse(i, 'elevation', v.replace(/\D/g, '').slice(0, 5))}
