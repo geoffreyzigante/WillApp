@@ -316,6 +316,10 @@ export function BurgerMenuModal({
                       ? 'Selfie enregistré — on te reconnaît sur les photos'
                       : 'Dépose ton selfie : Will reconnaît ton visage'}
                   </Text>
+                  {/* Meme ligne de version qu en deconnecte : elle n y etait
+                      pas, donc un compte connecte ne pouvait pas lire ce qui
+                      tourne (constate le 30/11). */}
+                  <Text style={styles.heroVersion}>{libelleVersion()}</Text>
                 </GrainViolet>
 
                 <Animated.View style={{ flex: 1, opacity: contenuOpacity, transform: [{ translateX: contenuX }] }}>
