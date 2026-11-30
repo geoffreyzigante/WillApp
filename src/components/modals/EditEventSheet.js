@@ -504,6 +504,16 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
       ],
     );
   };
+  // Apple Plans sur iOS, l appli de cartes par defaut sur Android : aucun
+  // module natif (react-native-maps n est pas dans le binaire), donc OTA-safe.
+  const ouvrirCarte = () => {
+    const a = adresse.trim();
+    // L adresse contient souvent deja le code postal (« 65 rue X 27400
+    // Acquigny ») : on ne le double pas.
+    const q = encodeURIComponent(/\d{5}/.test(a) ? a : `${a} ${cp} ${ville}`.trim());
+    const url = Platform.OS === 'ios' ? `http://maps.apple.com/?q=${q}` : `geo:0,0?q=${q}`;
+    Linking.openURL(url).catch(() => {});
+  };
   const ajouterCourse = () =>
     setCourses(l => [...l, { _k: nouvelleCle(), label: '', label_only: false, km: '', time: '', elevation: '' }]);
 
@@ -612,7 +622,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
                 onPress={() => { Keyboard.dismiss(); setPicker('date'); }}
               />
             </Ligne>
-            <Ligne libelle="Départ">
+            <Ligne libelle="Heure de début">
               <ChampBouton valeur={heure} placeholder="Facultatif" onPress={() => { Keyboard.dismiss(); setPicker('heure'); }} />
             </Ligne>
             <Ligne libelle="Lieu">
@@ -670,14 +680,20 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
               </Ligne>
             ) : null}
             <Ligne libelle="Participants" manque={manquants.has('estimated_participants')}>
-              <Champ
-                value={participants}
-                onChangeText={(v) => setParticipants(v.replace(/\D/g, '').slice(0, 6))}
-                onBlur={valider.estimated_participants}
-                keyboardType="number-pad"
-                placeholder={manquants.has('estimated_participants') ? 'À renseigner' : '500'}
-                manque={manquants.has('estimated_participants')}
-              />
+              {/* Un nombre estime, pas un compte : « Environ » le dit avant
+                  la valeur, y compris quand elle est remplie. */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
+                <Text style={{ fontFamily: 'Montserrat', fontSize: 15, color: V.libelle }}>Environ</Text>
+                <Champ
+                  value={participants}
+                  onChangeText={(v) => setParticipants(v.replace(/\D/g, '').slice(0, 6))}
+                  onBlur={valider.estimated_participants}
+                  keyboardType="number-pad"
+                  placeholder={manquants.has('estimated_participants') ? 'À renseigner' : '500'}
+                  manque={manquants.has('estimated_participants')}
+                  style={{ minWidth: 30, paddingLeft: 4 }}
+                />
+              </View>
             </Ligne>
           </Bloc>
 
@@ -705,7 +721,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
           {manquants.has('distances') ? <Pied erreur>Ajoute au moins une épreuve avec sa distance.</Pied> : null}
 
           {/* Contact */}
-          <TitreSection>Contact</TitreSection>
+          <TitreSection>Contact public</TitreSection>
           <Bloc>
             <Ligne libelle="Email">
               <Champ
@@ -740,7 +756,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
             </Ligne>
           </Bloc>
           <Pied erreur={contactManque}>
-            {contactManque ? "Renseigne au moins un des trois : il s'affiche sur la page de l'event." : "Affichés sur la page de l'event."}
+            {contactManque ? "Renseigne au moins un des trois : les coureurs le voient sur la page de l'event." : "Visible par tous les coureurs, sur la page de l'event. Ton email privé reste dans ton compte."}
           </Pied>
 
           {/* Page de l'event */}
@@ -768,6 +784,16 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
                 autoCapitalize="sentences"
               />
             </Ligne>
+            {adresse.trim() ? (
+              <TouchableOpacity
+                onPress={ouvrirCarte}
+                activeOpacity={0.7}
+                accessibilityRole="link"
+                style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, backgroundColor: V.ligne }}
+              >
+                <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.orga }}>Voir sur la carte ↗</Text>
+              </TouchableOpacity>
+            ) : null}
           </Bloc>
           <Pied>L'adresse place la carte sur la page de l'event.</Pied>
 

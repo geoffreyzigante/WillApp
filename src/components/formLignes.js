@@ -13,7 +13,7 @@
 // Ces briques vivent hors des composants : un composant redefini a chaque
 // rendu perdrait le focus du champ a chaque frappe.
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
 import { C } from '../constants/colors';
 import { lh } from '../constants/typo';
@@ -181,6 +181,11 @@ export function LigneEpreuve({
   label, km, time, elevation, placeholderNom, kmManque, erreur,
   onLabel, onKm, onElevation, onHeure, onRetirer, onBlur, coinHaut, coinBas,
 }) {
+  // La pastille entiere donne le focus a son champ : le TextInput ne fait que
+  // 14 px de large tant qu il est vide, un appui sur « — km » (30 mm de
+  // pastille) tombait a cote et ne faisait rien (constate le 30/11).
+  const refKm = useRef(null);
+  const refDenivele = useRef(null);
   return (
     <Ligne seule erreur={erreur} coinHaut={coinHaut} coinBas={coinBas}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38 }}>
@@ -195,8 +200,13 @@ export function LigneEpreuve({
           maxLength={40}
           style={{ flex: 1, fontSize: 14 }}
         />
-        <View style={[pastille, { width: 60, gap: 3 }, kmManque && { borderWidth: 1, borderColor: V.bordManque }]}>
+        <TouchableOpacity
+          activeOpacity={1}
+          onPress={() => refKm.current?.focus()}
+          style={[pastille, { width: 64, gap: 3 }, kmManque && { borderWidth: 1, borderColor: V.bordManque }]}
+        >
           <TextInput
+            ref={refKm}
             value={km}
             onChangeText={onKm}
             onBlur={onBlur}
@@ -204,15 +214,20 @@ export function LigneEpreuve({
             placeholder="—"
             placeholderTextColor={kmManque ? C.error : V.placeholder}
             accessibilityLabel="Distance en km"
-            style={[textePastille, { minWidth: 14, maxWidth: 34, textAlign: 'right' }]}
+            style={[textePastille, { minWidth: 14, maxWidth: 38, textAlign: 'right' }]}
           />
           <Text style={[textePastille, { color: kmManque ? C.error : V.texte }]}>km</Text>
-        </View>
+        </TouchableOpacity>
         <TouchableOpacity onPress={onHeure} activeOpacity={0.7} accessibilityLabel="Heure de départ" style={[pastille, { width: 54 }]}>
           <Text style={[textePastille, !time && { color: V.placeholder }]}>{time || 'Heure'}</Text>
         </TouchableOpacity>
-        <View style={[pastille, { width: 50, gap: 2 }]}>
+        <TouchableOpacity
+          activeOpacity={1}
+          onPress={() => refDenivele.current?.focus()}
+          style={[pastille, { width: 54, gap: 2 }]}
+        >
           <TextInput
+            ref={refDenivele}
             value={elevation}
             onChangeText={onElevation}
             onBlur={onBlur}
@@ -223,7 +238,7 @@ export function LigneEpreuve({
             style={[textePastille, { minWidth: 18, maxWidth: 38, textAlign: 'center' }]}
           />
           {elevation ? <Text style={textePastille}>m</Text> : null}
-        </View>
+        </TouchableOpacity>
         <TouchableOpacity
           onPress={onRetirer}
           hitSlop={8}

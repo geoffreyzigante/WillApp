@@ -330,22 +330,22 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 18 }}>
                 {isComplete ? (
                   <>
-                    <TouchableOpacity onPress={modifier} style={{ flex: 1, backgroundColor: T.couleur.champFond, paddingVertical: 14, borderRadius: 12, alignItems: 'center' }}>
-                      <Text style={{ color: C.orga, fontSize: 14, fontFamily: 'Montserrat-SemiBold' }}>Modifier les infos</Text>
+                    <TouchableOpacity onPress={modifier} style={{ flex: 1, backgroundColor: T.couleur.champFond, paddingVertical: 14, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: C.orga, fontSize: 13, fontFamily: 'Montserrat-SemiBold', textAlign: 'center' }}>Modifier les infos</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       onPress={submitEvent}
                       disabled={submitting}
-                      style={{ flex: 1, backgroundColor: C.orga, paddingVertical: 14, borderRadius: 12, alignItems: 'center', opacity: submitting ? 0.6 : 1 }}
+                      style={{ flex: 1, backgroundColor: C.orga, paddingVertical: 14, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center', opacity: submitting ? 0.6 : 1 }}
                     >
-                      <Text style={{ color: '#fff', fontSize: 14, fontFamily: 'Montserrat-SemiBold' }}>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-SemiBold', textAlign: 'center' }}>
                         {submitting ? 'Envoi…' : 'Soumettre mon event'}
                       </Text>
                     </TouchableOpacity>
                   </>
                 ) : (
-                  <TouchableOpacity onPress={modifier} style={{ flex: 1, backgroundColor: C.orga, paddingVertical: 14, borderRadius: 12, alignItems: 'center' }}>
-                    <Text style={{ color: '#fff', fontSize: 14, fontFamily: 'Montserrat-SemiBold' }}>Compléter mon event</Text>
+                  <TouchableOpacity onPress={modifier} style={{ flex: 1, backgroundColor: C.orga, paddingVertical: 14, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#fff', fontSize: 14, fontFamily: 'Montserrat-SemiBold', textAlign: 'center' }}>Compléter mon event</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -360,15 +360,15 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
           {blocCompletion}
           {/* Actions */}
           <View style={{ flexDirection: 'row', gap: 8, marginHorizontal: 16, marginTop: 16 }}>
-            <TouchableOpacity onPress={onOpenPhotos} style={{ flex: 2, backgroundColor: C.orga, paddingVertical: 14, borderRadius: 12, alignItems: 'center' }}>
-              <Text style={{ color: '#fff', fontSize: 14, fontFamily: 'Montserrat-SemiBold' }}>Voir les photos</Text>
+            <TouchableOpacity onPress={onOpenPhotos} style={{ flex: 2, backgroundColor: C.orga, paddingVertical: 14, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#fff', fontSize: 14, fontFamily: 'Montserrat-SemiBold', textAlign: 'center' }}>Voir les photos</Text>
             </TouchableOpacity>
             {!isDraft ? (
-              <TouchableOpacity onPress={modifier} style={{ flex: 2, backgroundColor: T.couleur.champFond, paddingVertical: 14, borderRadius: 12, alignItems: 'center' }}>
-                <Text style={{ color: C.orga, fontSize: 14, fontFamily: 'Montserrat-SemiBold' }}>Modifier les infos</Text>
+              <TouchableOpacity onPress={modifier} style={{ flex: 2, backgroundColor: T.couleur.champFond, paddingVertical: 14, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: C.orga, fontSize: 13, fontFamily: 'Montserrat-SemiBold', textAlign: 'center' }}>Modifier les infos</Text>
               </TouchableOpacity>
             ) : null}
-            <TouchableOpacity onPress={sharePublicLink} style={{ flex: 1, backgroundColor: T.couleur.champFond, paddingVertical: 14, borderRadius: 12, alignItems: 'center' }}>
+            <TouchableOpacity onPress={sharePublicLink} style={{ flex: 1, backgroundColor: T.couleur.champFond, paddingVertical: 14, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: C.orga, fontSize: 18, fontFamily: 'Montserrat-SemiBold' }}>↗</Text>
             </TouchableOpacity>
           </View>
