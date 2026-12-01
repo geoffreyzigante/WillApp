@@ -545,10 +545,9 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
         <TypesLigne types={plusieurs ? types : (typeLibelle ? [typeLibelle] : [])} styleTexte={[s.eventLocation, { marginTop: 0, color: '#fff' }]} />
       </View>
       {barres.length ? (
-        <View style={{ flexDirection: 'row', gap: 5, marginTop: 16 }}>
-          {barres.map((f, i) => (
-            <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: f ? '#fff' : 'rgba(255,255,255,0.35)' }} />
-          ))}
+        // Barre de progression continue : une piste, un remplissage.
+        <View style={{ height: 4, borderRadius: 2, marginTop: 16, backgroundColor: 'rgba(255,255,255,0.35)', overflow: 'hidden' }}>
+          <View style={{ width: `${Math.round((nbFaits / barres.length) * 100)}%`, height: 4, borderRadius: 2, backgroundColor: '#fff' }} />
         </View>
       ) : null}
       {barres.length || etatTexte ? (
@@ -641,6 +640,7 @@ export function EpreuveLigne({
   premiere, ouverte, onToggle, titre, numero, detail, couleur, erreur,
   types, type, libelleType, couleurType, onType,
   nom, onNom, km, onKm, time, onHeure, elevation, onElevation, onRetirer, onBlur,
+  sousTypes,
 }) {
   // Corbeille : une epreuve remplie demande « Retirer ? » avant de partir.
   const [aConfirmer, setAConfirmer] = useState(false);
@@ -713,6 +713,8 @@ export function EpreuveLigne({
               );
             })}
           </View>
+          {/* Sous les types : le nuancier de la 1re epreuve quand elle est « Autre ». */}
+          {sousTypes || null}
           {erreur ? <AideFeuille erreur>{erreur}</AideFeuille> : null}
           {type === 'autre' ? (
             <CaseTexte libelle="Type d'épreuve" value={nom} onChangeText={onNom} onBlur={onBlur} placeholder="Canicross" autoCapitalize="sentences" maxLength={40} />
@@ -772,13 +774,11 @@ export function PastillesVilles({ items, onChoisir }) {
   );
 }
 
-// Nuancier Will, version minimale : un libelle et neuf points sur une ligne,
-// sans case. Affiche seulement pour le type « Autre ». Retoucher le point
-// choisi le retire (valeur '' = couleur du type).
+// Nuancier Will, discret : neuf petits points sous le bouton « Autre » de la
+// 1re epreuve. Retoucher le point choisi le retire (valeur '' = couleur du type).
 export function Nuancier({ valeur, onChange }) {
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 10 }}>
-      <Text style={[caseLibelle, { marginRight: 2 }]}>Couleur</Text>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingHorizontal: 2, marginTop: -4, marginBottom: 10 }}>
       {COULEURS_EVENT.map((c) => {
         const actif = (valeur || '') === c;
         return (
@@ -786,13 +786,13 @@ export function Nuancier({ valeur, onChange }) {
             key={c}
             onPress={() => onChange(actif ? '' : c)}
             activeOpacity={0.8}
-            hitSlop={6}
+            hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={`Couleur ${c}`}
             accessibilityState={{ selected: actif }}
-            style={{ padding: 2, borderRadius: 999, borderWidth: 2, borderColor: actif ? V.texte : 'transparent' }}
+            style={{ padding: 2, borderRadius: 999, borderWidth: 1.5, borderColor: actif ? V.texte : 'transparent' }}
           >
-            <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: c }} />
+            <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: c, opacity: actif ? 1 : 0.55 }} />
           </TouchableOpacity>
         );
       })}
@@ -800,12 +800,12 @@ export function Nuancier({ valeur, onChange }) {
   );
 }
 
-// Icone « image » du bouton photo de couverture.
+// Icone « photo de couverture » de la charte (Communication - WILL/Icones/Photo_Couverture.svg).
 export function IconePhoto({ taille = 20, couleur = V.texte }) {
   return (
-    <Svg width={taille} height={taille} viewBox="0 0 24 24" fill="none">
-      <Path d="M6 4.5h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3Z" stroke={couleur} strokeWidth={1.8} strokeLinejoin="round" />
-      <Path d="M8.5 11.6a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2ZM21 15.5l-4.6-4.6a1.5 1.5 0 0 0-2.1 0L6 19.2" stroke={couleur} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    <Svg width={taille} height={taille} viewBox="0 0 17.61 17.61" fill={couleur}>
+      <Path d="M16.21,0H1.4C.62,0,0,.62,0,1.4v14.82c0,.77.62,1.4,1.4,1.4h14.82c.77,0,1.4-.62,1.4-1.4V1.4C17.61.62,16.98,0,16.21,0ZM1.86,3.28c0-.77.62-1.4,1.4-1.4h11.09c.77,0,1.4.62,1.4,1.4v5.16l-2.97-3.15c-.23-.24-.62-.2-.79.09l-3.16,5.3c-.14.24-.46.32-.7.17l-2.87-1.83c-.2-.13-.46-.1-.63.07l-2.75,2.83c0-.06-.02-.13-.02-.19V3.28Z" />
+      <Path d="M7.55,3.9c-.88,0-1.59.77-1.59,1.72s.71,1.72,1.59,1.72,1.59-.77,1.59-1.72-.71-1.72-1.59-1.72Z" />
     </Svg>
   );
 }

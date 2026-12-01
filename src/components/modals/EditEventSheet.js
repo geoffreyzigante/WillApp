@@ -732,13 +732,12 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <IconePhoto />
                 <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: V.texte }}>
-                  {cover ? 'Changer la photo de couverture' : '+ Photo de couverture'}
+                  {cover ? 'Changer la photo de couverture' : 'Photo de couverture'}
                 </Text>
               </View>
             )}
           </TouchableOpacity>
           {manquants.has('cover_image') ? <AideFeuille erreur>La photo de couverture est demandée pour la validation.</AideFeuille> : null}
-          {type === 'autre' ? <Nuancier valeur={couleur} onChange={(c) => { setCouleur(c); enregistrer({ color: c }); }} /> : null}
 
           <TitreFeuille>Épreuves</TitreFeuille>
           {manquants.has('distances') ? <AideFeuille erreur>Ajoutez au moins une épreuve avec sa distance.</AideFeuille> : null}
@@ -752,6 +751,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
               titre={raceTitle(c)}
               detail={[c.time ? `Départ ${String(c.time).replace(':', 'h')}` : '', c.elevation ? `D+ ${c.elevation} m` : ''].filter(Boolean).join(' · ')}
               couleur={typeDe(c) ? colorForType(typeDe(c)) : null}
+              sousTypes={i === 0 && type === 'autre' ? <Nuancier valeur={couleur} onChange={(v) => { setCouleur(v); enregistrer({ color: v }); }} /> : null}
               types={EVENT_TYPES}
               type={typeDe(c)}
               libelleType={displayEventType}

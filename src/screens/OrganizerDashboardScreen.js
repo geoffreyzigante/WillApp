@@ -62,10 +62,9 @@ const decompte = (e) => {
 // Barre d avancement en blanc sur la couleur de l event (bloc teinte).
 function Segments({ n }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 4, marginBottom: 14 }}>
-      {[0, 1, 2, 3].map((i) => (
-        <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < n ? '#FFFFFF' : 'rgba(255,255,255,0.35)' }} />
-      ))}
+    // Barre continue : une piste, un remplissage (un quart par etape).
+    <View style={{ height: 4, borderRadius: 2, marginBottom: 14, backgroundColor: 'rgba(255,255,255,0.35)', overflow: 'hidden' }}>
+      <View style={{ width: `${Math.min(n, 4) * 25}%`, height: 4, borderRadius: 2, backgroundColor: '#FFFFFF' }} />
     </View>
   );
 }

@@ -7030,12 +7030,11 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <IconePhoto />
                     <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: V.texte }}>
-                      {apercuCover ? 'Changer la photo de couverture' : '+ Photo de couverture'}
+                      {apercuCover ? 'Changer la photo de couverture' : 'Photo de couverture'}
                     </Text>
                   </View>
                 )}
               </TouchableOpacity>
-              {eventType === 'autre' ? <Nuancier valeur={eventColor} onChange={setEventColor} /> : null}
 
               <TitreFeuille>Épreuves</TitreFeuille>
               {distances.map((d, idx) => (
@@ -7048,6 +7047,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   titre={titreEpreuve(d)}
                   detail={[d.time ? `Départ ${String(d.time).replace(':', 'h')}` : '', d.elevation ? `D+ ${d.elevation} m` : ''].filter(Boolean).join(' · ')}
                   couleur={d.type ? colorForType(d.type) : null}
+                  sousTypes={idx === 0 && d.type === 'autre' ? <Nuancier valeur={eventColor} onChange={setEventColor} /> : null}
                   erreur={showErr[1] && idx === 0 && !d.type ? 'Choisissez le type de votre première épreuve' : ''}
                   types={types}
                   type={d.type || ''}

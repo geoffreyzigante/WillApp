@@ -99,8 +99,8 @@ export function CalendarRangeModal({ visible, onClose, initialStart, initialEnd,
   const monthLabel = monthRaw.charAt(0).toUpperCase() + monthRaw.slice(1);
 
   const summary = (() => {
-    if (!start) return 'Tape un jour pour commencer';
-    if (!end) return `Début : ${start.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} · tape un 2e jour pour finir (ou le même pour 1 jour)`;
+    if (!start) return 'Touchez un jour pour commencer';
+    if (!end) return `${start.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} · un autre jour fait une plage`;
     return formatDateForForm(isoJourLocal(start), sameDay(start, end) ? null : isoJourLocal(end));
   })();
 
