@@ -33,7 +33,7 @@ import { VerifyEmailBanner } from '../components/VerifyEmailBanner';
 import { PhotoGrid } from '../components/PhotoGrid';
 import { EtatVideWill } from '../components/EtatVideWill';
 import { SpinningLoader, RefreshableScrollView } from '../components/loaders';
-import { C, TYPE_COLORS, colorForType } from '../constants/colors';
+import { C, TYPE_COLORS, colorForType, couleurEvent } from '../constants/colors';
 import { s } from '../constants/styles';
 import { extractBurstTs, extractIdx, detectPhotoExtension } from '../utils/photo';
 import { graverMention } from '../services/graverMention';
@@ -282,7 +282,7 @@ export function PhotosScreen({ events = [], runnerFirstName = '', onOpenSelfie, 
 
   const eventTintMap = useMemo(() => {
     const map = {};
-    for (const e of events) map[e.code] = colorForType(e.event_type);
+    for (const e of events) map[e.code] = couleurEvent(e);
     return map;
   }, [events]);
 

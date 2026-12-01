@@ -22,7 +22,7 @@ import { FavStar } from '../components/FavStar';
 import { PhotoCell } from '../components/PhotoGrid';
 import { FiltresGalerie } from '../components/FiltresGalerie';
 import { AppHeader } from '../components/AppHeader';
-import { C, colorForType } from '../constants/colors';
+import { C, colorForType, couleurEvent } from '../constants/colors';
 import { s } from '../constants/styles';
 import { API_URL } from '../constants/api';
 import { formatDateLong, formatDateLongMinuscule, cityLabel, displayEventType, isUpcoming, typesDeLEvent, libelleTypes } from '../utils/format';
@@ -112,7 +112,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
   // sur une course deja courue racontait donc au coureur que sa course
   // n avait pas encore eu lieu. Troisieme etat, distinct des deux autres.
   const [erreurChargement, setErreurChargement] = useState(false);
-  const tint = colorForType(event.event_type);
+  const tint = couleurEvent(event);
 
   const upcoming = isUpcoming(event.event_date, event.event_date_end);
 

@@ -26,7 +26,7 @@ import {
 } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { C, colorForType } from '../../constants/colors';
+import { C, colorForType, couleurValide } from '../../constants/colors';
 import { API_URL } from '../../constants/api';
 import { lh, MARGE_HAUT_FEUILLE } from '../../constants/typo';
 import { EVENT_TYPES, displayEventType, formatDateForForm, isoJourLocal } from '../../utils/format';
@@ -38,7 +38,7 @@ import {
   V, Bloc, Ligne, LigneEpreuve, Champ, ChampBouton, TitreSection, Pied, AjouterEpreuve,
 } from '../formLignes';
 import { BoutonRetour } from '../BoutonRetour';
-import { CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, useSuggestionsVille, PastillesVilles } from '../formLignes';
+import { CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, useSuggestionsVille, PastillesVilles, Nuancier } from '../formLignes';
 
 // ── Lecture / ecriture, memes regles que le web ─────────────────────────
 // "Louviers (27400)" -> { ville, cp }
@@ -236,6 +236,8 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
   const [email, setEmail] = useState(ev.contact || '');
   const [description, setDescription] = useState(ev.message || '');
   const [cover, setCover] = useState(ev.cover_image || '');
+  // Couleur de la fiche : '' = selon le type.
+  const [couleur, setCouleur] = useState(couleurValide(ev.color));
   const [coverBusy, setCoverBusy] = useState(false);
   const [cropAsset, setCropAsset] = useState(null);
 
@@ -591,7 +593,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
             ville={ville.trim() ? `${ville.trim()}${/^\d{5}$/.test(cp) ? ` (${cp.slice(0, 2)})` : ''}` : ''}
             typeLibelle={type ? displayEventType(type) : ''}
             types={[...new Set([type, ...courses.map(typeDe)].filter(t => t && t !== 'autre').map(t => displayEventType(t)))]}
-            teinte={type ? colorForType(type) : null}
+            teinte={couleur || (type ? colorForType(type) : null)}
             cover={cover || null}
             onFermer={fermer}
             note={etatTexte}
@@ -728,6 +730,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
             )}
           </TouchableOpacity>
           {manquants.has('cover_image') ? <AideFeuille erreur>La photo de couverture est demandée pour la validation.</AideFeuille> : null}
+          <Nuancier valeur={couleur} onChange={(c) => { setCouleur(c); enregistrer({ color: c }); }} />
 
           <TitreFeuille>Épreuves</TitreFeuille>
           {manquants.has('distances') ? <AideFeuille erreur>Ajoutez au moins une épreuve avec sa distance.</AideFeuille> : null}

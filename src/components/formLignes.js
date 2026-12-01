@@ -16,7 +16,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
-import { C } from '../constants/colors';
+import { C, COULEURS_EVENT } from '../constants/colors';
 import { lh } from '../constants/typo';
 import { Icon } from './Icon';
 import { T } from '../constants/tokens';
@@ -768,6 +768,41 @@ export function PastillesVilles({ items, onChoisir }) {
           <Text style={{ fontFamily: 'Montserrat-Medium', fontSize: 12, color: '#8D87A1' }}>{it.cp}</Text>
         </TouchableOpacity>
       ))}
+    </View>
+  );
+}
+
+// Nuancier Will : « Selon le type » + les neuf teintes de la charte ; l anneau
+// noir marque le choix. valeur '' = couleur du type.
+export function Nuancier({ valeur, onChange }) {
+  return (
+    <View style={[caseBase, { paddingBottom: 12 }]}>
+      <Text style={caseLibelle}>Couleur de la fiche</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingTop: 8 }}>
+        {['', ...COULEURS_EVENT].map((c) => {
+          const actif = (valeur || '') === c;
+          return (
+            <TouchableOpacity
+              key={c || 'auto'}
+              onPress={() => onChange(c)}
+              activeOpacity={0.8}
+              hitSlop={4}
+              accessibilityRole="button"
+              accessibilityLabel={c ? `Couleur ${c}` : 'Selon le type'}
+              accessibilityState={{ selected: actif }}
+              style={{ padding: 2, borderRadius: 999, borderWidth: 2, borderColor: actif ? V.texte : 'transparent' }}
+            >
+              {c ? (
+                <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: c }} />
+              ) : (
+                <View style={{ height: 30, paddingHorizontal: 13, borderRadius: 15, backgroundColor: '#fff', justifyContent: 'center' }}>
+                  <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 12.5, color: V.texte }}>Selon le type</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
     </View>
   );
 }

@@ -21,7 +21,7 @@ import { isUpcoming, formatDateLong, cityLabel, displayEventType, typesDeLEvent 
 import { TypesLigne } from '../components/PillsTypes';
 import { T } from '../constants/tokens';
 import { RefreshableScrollView } from '../components/loaders';
-import { C, colorForType } from '../constants/colors';
+import { C, colorForType, couleurEvent } from '../constants/colors';
 import { s } from '../constants/styles';
 
 
@@ -233,7 +233,7 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
             <View key={e.code || i} style={{ marginBottom: 16, borderRadius: 18, overflow: 'hidden', backgroundColor: '#fff' }}>
               {/* Bloc colore : la photo et le fondu ne couvrent que lui, pas
                   la fiche depliee dessous. */}
-              <View style={{ backgroundColor: colorForType(e.event_type) }}>
+              <View style={{ backgroundColor: couleurEvent(e) }}>
               {e.cover_image ? (
                 <>
                   <ExpoImage
@@ -244,7 +244,7 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
                     cachePolicy="memory-disk"
                   />
                   <LinearGradient
-                    colors={[colorForType(e.event_type), colorForType(e.event_type) + '1A']}
+                    colors={[couleurEvent(e), couleurEvent(e) + '1A']}
                     start={{ x: 0, y: 0.5 }}
                     end={{ x: 1, y: 0.5 }}
                     locations={[0.5, 1]}

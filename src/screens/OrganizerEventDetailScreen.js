@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { C, colorForType } from '../constants/colors';
+import { C, colorForType, couleurEvent } from '../constants/colors';
 import { displayEventType } from '../utils/format';
 import { isKnownPin, isValidPin, generateRandomPin } from '../utils/pin';
 import { useLongueurPinAPoser } from '../utils/usePinLength';
@@ -33,7 +33,7 @@ import { BoutonRetour } from '../components/BoutonRetour';
 // inline : la fiche se deplie DANS la carte de la liste (comme le site) ; seul
 // le contenu est rendu, sans feuille, sans entete ni bandeau colore.
 export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, succes, onClose, onEdit, onOpenPhotos, onDeleted, onRefresh, inline = false }) {
-  const tint = colorForType(event.event_type);
+  const tint = couleurEvent(event);
   // « Modifier » : la fiche est une pageSheet iOS. Presenter la feuille
   // d edition pendant que celle-ci se retire echoue EN SILENCE (constate le
   // 26/11 : la fiche se fermait, rien ne s ouvrait). On ferme donc la fiche

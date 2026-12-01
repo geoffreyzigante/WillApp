@@ -14,7 +14,7 @@ import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Animated, Platfor
 import Svg, { Path } from 'react-native-svg';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colorForType, C } from '../constants/colors';
+import { colorForType, couleurEvent, C } from '../constants/colors';
 import { displayEventType, cityLabel, isUpcoming } from '../utils/format';
 import { API_URL } from '../constants/api';
 import { lh } from '../constants/typo';
@@ -28,7 +28,7 @@ const PHOTOS_PER_CARD = 5;
 const ROTATE_INTERVAL_MS = 3500;
 
 function HotCard({ event, onPress, isActive }) {
-  const tint = colorForType(event.event_type);
+  const tint = couleurEvent(event);
   const typeLabel = displayEventType(event.event_type);
   const city = cityLabel(event.location);
   const subline = [city, typeLabel].filter(Boolean).join(' · ');

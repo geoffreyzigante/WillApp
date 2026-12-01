@@ -86,3 +86,13 @@ export const colorForType = (eventType) => {
   const k = (eventType || '').toLowerCase().trim();
   return TYPE_COLORS[k] || TYPE_COLORS.autre;
 };
+
+// Nuancier Will : les neuf teintes qu un organisateur peut donner a sa fiche
+// (champ color, valide par le worker). Meme liste dans le worker, le site et
+// le dashboard. couleurEvent() : la couleur choisie, sinon celle du type.
+export const COULEURS_EVENT = ['#22C55E', '#14B8A6', '#3B82F6', '#6366F1', '#A855F7', '#EC4899', '#EF4444', '#F97316', '#EAB308'];
+export const couleurValide = (c) => {
+  const v = String(c || '').toUpperCase();
+  return COULEURS_EVENT.includes(v) ? v : '';
+};
+export const couleurEvent = (ev) => couleurValide(ev?.color) || colorForType(ev?.event_type);

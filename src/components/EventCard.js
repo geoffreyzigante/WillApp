@@ -14,13 +14,13 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
-import { colorForType } from '../constants/colors';
+import { colorForType, couleurEvent } from '../constants/colors';
 import { s } from '../constants/styles';
 import { formatDateLong, cityLabel, displayEventType, typesDeLEvent } from '../utils/format';
 import { TypesLigne } from './PillsTypes';
 
 export function EventCard({ event, onPress, isFollowing, onToggleFollow, style }) {
-  const tint = colorForType(event.event_type);
+  const tint = couleurEvent(event);
 
   return (
     <View style={[s.eventCard, style]}>

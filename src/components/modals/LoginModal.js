@@ -18,7 +18,7 @@ import {
   KeyboardAvoidingView, Platform, ActivityIndicator, Alert, StatusBar,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { C, colorForType } from '../../constants/colors';
+import { C, colorForType, couleurEvent } from '../../constants/colors';
 import { s } from '../../constants/styles';
 import { formSectionStyle } from '../../constants/formStyles';
 import { API_URL } from '../../constants/api';
@@ -423,7 +423,7 @@ export function LoginModal({ visible, role, events, onClose, onSuccess }) {
                       : upcomingSearched
                     ).map(e => {
                     const active = code === e.code;
-                    const tint = colorForType(e.event_type);
+                    const tint = couleurEvent(e);
                     return (
                       <TouchableOpacity
                         key={e.code}

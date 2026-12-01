@@ -18,7 +18,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path, Circle } from 'react-native-svg';
 import { GridErrorBoundary } from '../components/GridErrorBoundary';
-import { C, colorForType } from '../constants/colors';
+import { C, colorForType, couleurEvent } from '../constants/colors';
 import { s } from '../constants/styles';
 import { formatDateLong, cityLabel } from '../utils/format';
 import { raceTitle, extractBurstTs, extractIdx } from '../utils/photo';
@@ -71,7 +71,7 @@ export function OrganizerEventPhotosScreen({ session, organizerApiFetch, event, 
   const [busyKey, setBusyKey] = useState(null);
   // Erreur de chargement : distincte de « aucune photo » (audit du 25/11).
   const [erreur, setErreur] = useState(false);
-  const tint = colorForType(event.event_type);
+  const tint = couleurEvent(event);
 
   // silencieux : rechargement apres un geste (publier) sans vider la grille
   // ni la remonter en haut.
