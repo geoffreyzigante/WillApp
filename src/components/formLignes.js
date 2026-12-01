@@ -657,7 +657,7 @@ export function EpreuveLigne({
           {titre || `Épreuve ${numero}`}
         </Text>
         {detail ? <Text numberOfLines={1} style={{ fontFamily: 'Montserrat', fontSize: 12.5, color: V.libelle }}>{detail}</Text> : null}
-        <Text style={{ fontFamily: 'Montserrat', fontSize: 15, color: '#B5B0C3', transform: [{ rotate: ouverte ? '90deg' : '0deg' }] }}>›</Text>
+        <Text style={{ fontFamily: 'Montserrat', fontSize: 24, lineHeight: lh(24, 28, 'Montserrat'), color: '#8D87A1', transform: [{ rotate: ouverte ? '90deg' : '0deg' }] }}>›</Text>
       </TouchableOpacity>
       {ouverte ? (
         <View style={{ paddingBottom: 12 }}>
