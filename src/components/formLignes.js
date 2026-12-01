@@ -458,12 +458,14 @@ export function PlusTard({ ouvert, onPress }) {
 // petit au-dessus de la valeur. Jumeaux du site : lem-carte, lem-ep-*.
 const LAVANDE = '#F3EEFF';
 
-export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, faits, onFermer, haut = 62, note, noteErreur, etatTexte }) {
+export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, faits, onFermer, haut = 62, note, noteErreur, etatTexte, onNom, onDate, onVille }) {
   // Noir orga tant qu aucune epreuve n a de type, puis la couleur du type.
   const fond = teinte || C.orga;
   const barres = faits || [];
   const n = barres.filter(Boolean).length;
   const pale = { opacity: 0.5 };
+  const paleTouche = { opacity: 0.75 };
+  const touche = { alignSelf: 'flex-start', height: 30, justifyContent: 'center', paddingHorizontal: 10, marginLeft: -10, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.16)' };
   return (
     <GrainViolet color={fond} style={{ paddingHorizontal: 18, paddingTop: haut, paddingBottom: 46 }}>
       {cover ? (
@@ -496,10 +498,40 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
           </Text>
         ) : null}
       </View>
-      <Text style={[s.eventDate, { letterSpacing: 1.1, opacity: 1, marginTop: 18 }, !date && pale]}>{date || 'DATE'}</Text>
-      <Text numberOfLines={2} style={[s.eventName, { fontSize: 28, lineHeight: lh(28, 30), marginBottom: 6 }, !nom && pale]}>{nom || 'Nom de ton event'}</Text>
+      {/* La carte se remplit aussi sur place quand on lui donne de quoi
+          (creation) : le nom s y ecrit, la date ouvre le calendrier, la
+          ville mene au code postal. Cases translucides, comme les carres
+          fleches « Modifier → » de Mes events. */}
+      {onDate ? (
+        <TouchableOpacity onPress={onDate} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Choisir la date" style={[touche, { marginTop: 16, marginBottom: 8 }]}>
+          <Text style={[s.eventDate, { letterSpacing: 1.1, opacity: 1, marginBottom: 0 }, !date && paleTouche]}>{date || 'DATE'}</Text>
+        </TouchableOpacity>
+      ) : (
+        <Text style={[s.eventDate, { letterSpacing: 1.1, opacity: 1, marginTop: 18 }, !date && pale]}>{date || 'DATE'}</Text>
+      )}
+      {onNom ? (
+        <TextInput
+          value={nom || ''}
+          onChangeText={onNom}
+          placeholder="Nom de ton event"
+          placeholderTextColor="rgba(255,255,255,0.7)"
+          accessibilityLabel="Nom de l'event"
+          autoCapitalize="sentences"
+          returnKeyType="done"
+          maxLength={80}
+          style={[s.eventName, { fontSize: 26, height: 50, paddingVertical: 0, paddingHorizontal: 12, marginHorizontal: -12, marginBottom: 8, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.16)' }]}
+        />
+      ) : (
+        <Text numberOfLines={2} style={[s.eventName, { fontSize: 28, lineHeight: lh(28, 30), marginBottom: 6 }, !nom && pale]}>{nom || 'Nom de ton event'}</Text>
+      )}
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text numberOfLines={1} style={[s.eventLocation, { marginTop: 0, color: '#fff', flexShrink: 1 }, !ville && pale]}>{ville || 'Ville'}</Text>
+        {onVille ? (
+          <TouchableOpacity onPress={onVille} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Renseigner la ville" style={[touche, { flexShrink: 1 }]}>
+            <Text numberOfLines={1} style={[s.eventLocation, { marginTop: 0, color: '#fff' }, !ville && paleTouche]}>{ville || 'Ville'}</Text>
+          </TouchableOpacity>
+        ) : (
+          <Text numberOfLines={1} style={[s.eventLocation, { marginTop: 0, color: '#fff', flexShrink: 1 }, !ville && pale]}>{ville || 'Ville'}</Text>
+        )}
         {typeLibelle ? (
           <>
             <View style={{ width: 1, height: 13, marginHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.45)' }} />
@@ -559,9 +591,10 @@ function SousCase({ erreur, aide }) {
 }
 
 // Une case de saisie : au toucher, elle passe en blanc avec un contour noir.
-export function CaseTexte({ libelle, erreur, aide, style, multiline, onFocus, onBlur, inputStyle, ...props }) {
+export function CaseTexte({ libelle, erreur, aide, style, multiline, onFocus, onBlur, inputStyle, refChamp, ...props }) {
   const [actif, setActif] = useState(false);
-  const ref = useRef(null);
+  const refInterne = useRef(null);
+  const ref = refChamp || refInterne;
   return (
     <TouchableOpacity
       activeOpacity={1}

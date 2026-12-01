@@ -6185,6 +6185,9 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
   const [tardOuvert, setTardOuvert] = useState(false);
   // Une seule epreuve ouverte a la fois ; la premiere l est a l ouverture.
   const [epOuverte, setEpOuverte] = useState(0);
+  // La ville de la carte mene au code postal (ou a la ville s il est deja saisi).
+  const refCp = useRef(null);
+  const refVille = useRef(null);
   const [timePickerIdx, setTimePickerIdx] = useState(null);
   const [coverImage, setCoverImage] = useState(null); // URL distante après upload
   const [pendingCoverLocal, setPendingCoverLocal] = useState(null); // URI locale pendant la création (pas encore d'event)
@@ -6903,7 +6906,10 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
               est la carte de l event, telle que dans « Mes events ». Elle se
               lit ; ce qui se remplit est sur la feuille blanche dessous. */}
           <CarteEntete
-            nom={name?.trim()}
+            onNom={setName}
+            onDate={() => { Keyboard.dismiss(); if (dateTbd) setDateTbd(false); setShowCalendar(true); }}
+            onVille={() => { (/^\d{5}$/.test(postalCode) ? refVille : refCp).current?.focus(); }}
+            nom={name}
             date={dateTbd ? 'DATE À VENIR' : (dateAffichee ? dateAffichee.toUpperCase() : '')}
             ville={city?.trim() ? `${city.trim()}${/^\d{5}$/.test(postalCode) ? ` (${postalCode.slice(0, 2)})` : ''}` : ''}
             typeLibelle={eventType ? displayEventType(eventType) : ''}
@@ -6963,6 +6969,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <CaseTexte
                   libelle="Code postal"
+                  refChamp={refCp}
                   value={postalCode}
                   onChangeText={(v) => { setPostalCode(v.replace(/\D/g, '').slice(0, 5)); setCity(''); }}
                   keyboardType="number-pad"
@@ -6975,6 +6982,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                     ville se saisit a la main. */}
                 <CaseTexte
                   libelle="Ville"
+                  refChamp={refVille}
                   value={city}
                   onChangeText={setCity}
                   placeholder="Louviers"
