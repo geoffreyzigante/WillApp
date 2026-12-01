@@ -6938,6 +6938,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                 ville={city?.trim() ? `${city.trim()}${/^\d{5}$/.test(postalCode) ? ` (${postalCode.slice(0, 2)})` : ''}` : ''}
                 typeLibelle={eventType ? displayEventType(eventType) : ''}
                 teinte={eventType ? colorForType(eventType) : null}
+                cover={apercuCover || null}
                 // Une epreuve n entre au programme qu avec sa distance (ou son nom libre).
                 epreuves={distances.filter((d) => String(d.km || '').trim() || (d.type === 'autre' && String(d.label || '').trim())).map((d) => ({
                   titre: titreEpreuve(d),

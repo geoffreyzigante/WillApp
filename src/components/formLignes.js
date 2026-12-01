@@ -19,6 +19,9 @@ import { C } from '../constants/colors';
 import { lh } from '../constants/typo';
 import { Icon } from './Icon';
 import { T } from '../constants/tokens';
+import { Image as ExpoImage } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { s } from '../constants/styles';
 
 // Valeurs de la maquette (evf-* dans dashboard/src/design/styles.css).
 export const V = {
@@ -302,32 +305,51 @@ export function AjouterEpreuve({ onPress, coinHaut, coinBas }) {
 // La fiche telle que la verront les coureurs. Teinte neutre tant qu aucune
 // epreuve n a de type, puis la couleur du type de la premiere epreuve.
 export const TEINTE_ATTENTE = '#C7C7D2';
-export function FicheApercu({ nom, date, ville, typeLibelle, teinte, epreuves }) {
+export function FicheApercu({ nom, date, ville, typeLibelle, teinte, cover, epreuves }) {
+  // Meme carte que « Mes events » (OrganizerDashboardScreen) : memes styles,
+  // meme photo sur la moitie droite avec fondu vers la couleur. Ce qui n est
+  // pas encore saisi s affiche en transparence, sans soulignement.
   const neutre = !teinte;
+  const fond = teinte || TEINTE_ATTENTE;
   const encre = neutre ? V.texte : '#fff';
-  const vide = { opacity: 0.7, textDecorationLine: 'underline', textDecorationStyle: 'dashed' };
+  const vide = { opacity: 0.5 };
   return (
     <View>
       <Text style={{ fontFamily: 'Montserrat', fontSize: 12.5, lineHeight: lh(12.5, 17.5, 'Montserrat'), color: V.libelle, marginHorizontal: 4, marginBottom: 8 }}>
         Ta fiche, en direct
       </Text>
-      <View style={{ backgroundColor: teinte || TEINTE_ATTENTE, borderRadius: 18, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16 }}>
-        <Text style={[{ fontFamily: 'Montserrat-Bold', fontSize: 12, lineHeight: lh(12, 16, 'Montserrat'), letterSpacing: 1.4, color: encre, marginBottom: 8 }, !date && vide]}>
-          {date || "DATE DE L'EVENT"}
-        </Text>
-        <Text style={[{ fontFamily: 'AVEstiana', fontSize: 24, lineHeight: lh(24, 28, 'AVEstiana'), color: encre, marginBottom: 6 }, !nom && vide]}>
-          {nom || 'Nom de ton event'}
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-          <Text style={[{ fontFamily: 'Montserrat', fontSize: 14, lineHeight: lh(14, 19, 'Montserrat'), color: encre }, !ville && vide]}>
-            {ville || 'Ville'}
+      <View style={{ backgroundColor: fond, borderRadius: 18, overflow: 'hidden' }}>
+        {cover ? (
+          <>
+            <ExpoImage source={{ uri: cover }} style={{ position: 'absolute', top: 0, bottom: 0, left: '50%', right: 0 }} contentFit="cover" transition={200} />
+            <LinearGradient
+              colors={[fond, fond + '1A']}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              locations={[0.5, 1]}
+              style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}
+              pointerEvents="none"
+            />
+          </>
+        ) : null}
+        <View style={{ padding: 16, paddingBottom: 18 }}>
+          <Text style={[s.eventDate, { letterSpacing: 1.1, opacity: 1, color: encre }, !date && vide]}>
+            {date || "DATE DE L'EVENT"}
           </Text>
-          {typeLibelle ? (
-            <>
-              <Text style={{ fontFamily: 'Montserrat', fontSize: 14, color: encre, opacity: 0.6 }}>|</Text>
-              <Text style={{ fontFamily: 'Montserrat', fontSize: 14, lineHeight: lh(14, 19, 'Montserrat'), color: encre }}>{typeLibelle}</Text>
-            </>
-          ) : null}
+          <Text numberOfLines={2} style={[s.eventName, { fontSize: 26, lineHeight: lh(26, 28), marginBottom: 4, color: encre }, !nom && vide]}>
+            {nom || 'Nom de ton event'}
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text numberOfLines={1} style={[s.eventLocation, { marginTop: 0, color: encre, flexShrink: 1 }, !ville && vide]}>
+              {ville || 'Ville'}
+            </Text>
+            {typeLibelle ? (
+              <>
+                <View style={{ width: 1, height: 13, marginHorizontal: 10, backgroundColor: neutre ? 'rgba(26,20,38,0.35)' : 'rgba(255,255,255,0.45)' }} />
+                <Text numberOfLines={1} style={[s.eventLocation, { marginTop: 0, color: encre }]}>{typeLibelle}</Text>
+              </>
+            ) : null}
+          </View>
         </View>
       </View>
       {epreuves.length ? (
