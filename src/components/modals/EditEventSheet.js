@@ -26,7 +26,7 @@ import {
 } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { C } from '../../constants/colors';
+import { C, colorForType } from '../../constants/colors';
 import { API_URL } from '../../constants/api';
 import { lh, MARGE_HAUT_FEUILLE } from '../../constants/typo';
 import { EVENT_TYPES, displayEventType, formatDateForForm, isoJourLocal } from '../../utils/format';
@@ -38,6 +38,7 @@ import {
   V, Bloc, Ligne, LigneEpreuve, Champ, ChampBouton, TitreSection, Pied, AjouterEpreuve,
 } from '../formLignes';
 import { BoutonRetour } from '../BoutonRetour';
+import { CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne } from '../formLignes';
 
 // ── Lecture / ecriture, memes regles que le web ─────────────────────────
 // "Louviers (27400)" -> { ville, cp }
@@ -236,6 +237,8 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
   const [coverBusy, setCoverBusy] = useState(false);
   const [cropAsset, setCropAsset] = useState(null);
 
+  // Une seule epreuve ouverte a la fois (par sa cle) ; toutes fermees a l ouverture.
+  const [epOuverte, setEpOuverte] = useState(null);
   const [picker, setPicker] = useState(null); // 'type' | 'date' | 'heure' | { course: i }
 
   // Etat affiche en haut : '' | 'encours' | 'ok' | message d erreur.
@@ -515,14 +518,29 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
     const url = Platform.OS === 'ios' ? `http://maps.apple.com/?q=${q}` : `geo:0,0?q=${q}`;
     Linking.openURL(url).catch(() => {});
   };
-  // Retour au titre calcule : type + distance (le type de l event en prefixe).
-  const reinitialiserTitre = (i) => {
-    const suivantes = courses.map((c, idx) => (idx === i ? { ...c, label: displayEventType(type) || '', label_only: false } : c));
+  // Le type appartient a l epreuve (1er dec.). On le lit dans son libelle :
+  // « Trail » -> trail, nom libre (label_only) -> autre. Un libelle ancien
+  // qui ne correspond a aucun type reste tel quel tant qu on n y touche pas.
+  const typeDe = (c) => {
+    if (c.label_only) return 'autre';
+    const l = String(c.label || '').trim().toLowerCase();
+    return EVENT_TYPES.find(t => t === l || displayEventType(t).toLowerCase() === l) || '';
+  };
+  const changerType = (i, t) => {
+    const patch = t === 'autre' ? { label: '', label_only: true } : { label: displayEventType(t), label_only: false };
+    const suivantes = courses.map((c, idx) => (idx === i ? { ...c, ...patch } : c));
     setCourses(suivantes);
     valider.distances(suivantes);
+    // Le type de l event suit celui de la premiere epreuve : il donne sa
+    // couleur a la carte et sert aux filtres de la liste publique.
+    if (i === 0 && t !== type) { setType(t); enregistrer({ event_type: t }); }
   };
-  const ajouterCourse = () =>
-    setCourses(l => [...l, { _k: nouvelleCle(), label: displayEventType(type) || '', label_only: false, km: '', time: '', elevation: '' }]);
+  const ajouterCourse = () => {
+    const k = nouvelleCle();
+    const prec = courses.length ? typeDe(courses[courses.length - 1]) : '';
+    setCourses(l => [...l, { _k: k, label: prec && prec !== 'autre' ? displayEventType(prec) : '', label_only: false, km: '', time: '', elevation: '' }]);
+    setEpOuverte(k);
+  };
 
   const etatTexte = etat === 'encours' ? 'Enregistrement…' : etat === 'ok' ? 'Enregistré' : etat;
   const etatErreur = !!etat && etat !== 'encours' && etat !== 'ok';
@@ -544,32 +562,14 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
       onDismiss={prevenirFermeture}
     >
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#fff' }} behavior={Platform.OS === 'ios' ? undefined : 'height'}>
-        {/* Entete B (validee le 26/11) : pas de bandeau. Retour rond, titre
-            noir et rappel de l event modifie, comme Reglages d Apple. Meme
-            entete que l espace orga (evf-entete). */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: MARGE_HAUT_FEUILLE, paddingBottom: 14, paddingHorizontal: 16 }}>
-          <BoutonRetour onPress={fermer} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontFamily: 'AVEstiana', fontSize: 22, lineHeight: lh(22, 26, 'AVEstiana'), color: V.texte }}>
-              Modifier mon event
-            </Text>
-            <Text numberOfLines={1} style={{ fontFamily: 'Montserrat', fontSize: 12.5, lineHeight: lh(12.5, 16, 'Montserrat'), color: V.libelle }}>
-              {[nom.trim() || ev.name, dateAffichee].filter(Boolean).join(' · ')}
-            </Text>
-          </View>
-          <Text
-            accessibilityLiveRegion="polite"
-            numberOfLines={2}
-            style={{ maxWidth: 96, fontFamily: 'Montserrat', fontSize: 12, lineHeight: lh(12, 15, 'Montserrat'), color: etatErreur ? C.error : V.libelle, textAlign: 'right' }}
-          >
-            {etatTexte}
-          </Text>
-        </View>
-
+        {/* Design B (1er dec.), le meme que « Lancer mon event » : l entete
+            est la carte de l event, dessous une feuille blanche ou tout se
+            remplit dans des cases lavande. Chaque champ s enregistre en le
+            quittant ; l etat s affiche en haut a droite de la carte. */}
         <ScrollView
           ref={defilementRef}
           style={{ flex: 1 }}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 18, paddingBottom: 40 }}
+          contentContainerStyle={{ paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           automaticallyAdjustKeyboardInsets
@@ -578,244 +578,191 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
           // evenement clavier, on recale au toucher.
           onTouchEnd={() => { if (clavierOuvert) montrerChampActif(); }}
         >
-          {/* Couverture */}
+          <CarteEntete
+            haut={MARGE_HAUT_FEUILLE}
+            nom={nom.trim() || ev.name}
+            date={dateAffichee ? dateAffichee.toUpperCase() : 'DATE À VENIR'}
+            ville={ville.trim() ? `${ville.trim()}${/^\d{5}$/.test(cp) ? ` (${cp.slice(0, 2)})` : ''}` : ''}
+            typeLibelle={type ? displayEventType(type) : ''}
+            teinte={type ? colorForType(type) : null}
+            cover={cover || null}
+            onFermer={fermer}
+            note={etatTexte}
+            noteErreur={etatErreur}
+            faits={ev.is_draft === true ? Array.from({ length: nbRequis }, (_, i) => i < nbRequis - nbManquants) : null}
+            etatTexte={ev.is_draft === true
+              ? (nbManquants === 0 ? 'Prêt à envoyer en validation' : `Brouillon · ${nbRequis - nbManquants} sur ${nbRequis} pour la validation`)
+              : ''}
+          />
+
+          <View style={feuilleStyle}>
+          <TitreFeuille>L'event</TitreFeuille>
+          <CaseTexte
+            libelle="Nom"
+            value={nom}
+            onChangeText={setNom}
+            onBlur={valider.name}
+            placeholder="Trail des Vosges"
+            autoCapitalize="sentences"
+            returnKeyType="done"
+          />
+          <CaseBouton
+            libelle="Date"
+            valeur={dateAffichee}
+            placeholder="À venir"
+            icone="calendrier"
+            erreur={manquants.has('event_date') ? 'À renseigner pour la validation' : ''}
+            onPress={() => { Keyboard.dismiss(); setPicker('date'); }}
+          />
+          <CaseBouton libelle="Heure de début" valeur={heure} placeholder="Facultatif" onPress={() => { Keyboard.dismiss(); setPicker('heure'); }} />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <CaseTexte
+              libelle="Code postal"
+              value={cp}
+              onChangeText={(v) => setCp(v.replace(/\D/g, '').slice(0, 5))}
+              onBlur={valider.location}
+              keyboardType="number-pad"
+              maxLength={5}
+              placeholder="27400"
+              style={{ width: 118 }}
+            />
+            <CaseTexte
+              libelle="Ville"
+              value={ville}
+              onChangeText={setVille}
+              onBlur={valider.location}
+              placeholder="Louviers"
+              autoCapitalize="words"
+              style={{ flex: 1 }}
+            />
+          </View>
+          {lieuErreur ? <AideFeuille erreur>{lieuErreur}</AideFeuille> : null}
+          {/* Les communes ne s affichent que s il faut choisir : une ville deja
+              valide (Louviers pour 27400) n affiche plus les 30 communes. */}
+          {villes.length > 1 && !villes.includes(ville) ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 8 }}>
+              {villes.map((v) => (
+                <TouchableOpacity
+                  key={v}
+                  onPress={() => {
+                    setVille(v);
+                    const loc = `${v} (${cp})`;
+                    if (loc !== sauve.current.location) enregistrer({ location: loc });
+                  }}
+                  style={{ height: 34, justifyContent: 'center', paddingHorizontal: 13, borderRadius: 999, backgroundColor: '#F3EEFF' }}
+                >
+                  <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 12.5, color: V.texte }}>{v}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : null}
+
+          <TitreFeuille>Épreuves</TitreFeuille>
+          {manquants.has('distances') ? <AideFeuille erreur>Ajoute au moins une épreuve avec sa distance.</AideFeuille> : null}
+          {courses.map((c, i) => (
+            <EpreuveLigne
+              key={c._k}
+              premiere={i === 0}
+              numero={i + 1}
+              ouverte={epOuverte === c._k}
+              onToggle={() => { Keyboard.dismiss(); setEpOuverte(o => (o === c._k ? null : c._k)); }}
+              titre={raceTitle(c)}
+              detail={[c.time, c.elevation ? `D+ ${c.elevation} m` : ''].filter(Boolean).join(' · ')}
+              couleur={typeDe(c) ? colorForType(typeDe(c)) : null}
+              types={EVENT_TYPES}
+              type={typeDe(c)}
+              libelleType={displayEventType}
+              couleurType={colorForType}
+              onType={(t) => changerType(i, t)}
+              nom={c.label_only ? c.label : ''}
+              onNom={(v) => majCourse(i, { label: v.slice(0, 40), label_only: true })}
+              km={c.km}
+              onKm={(v) => majCourse(i, 'km', v.replace(',', '.').replace(/[^\d.]/g, ''))}
+              time={c.time}
+              onHeure={() => { Keyboard.dismiss(); setPicker({ course: i }); }}
+              elevation={c.elevation}
+              onElevation={(v) => majCourse(i, 'elevation', v.replace(/\D/g, '').slice(0, 5))}
+              onRetirer={() => retirerCourse(i)}
+              onBlur={() => valider.distances()}
+            />
+          ))}
+          <TouchableOpacity onPress={ajouterCourse} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 }}>
+            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.primary }}>+ Ajouter une épreuve</Text>
+          </TouchableOpacity>
+
+          <TitreFeuille>Page de l'event</TitreFeuille>
+          <CaseTexte
+            libelle="Participants, environ"
+            value={participants}
+            onChangeText={(v) => setParticipants(v.replace(/\D/g, '').slice(0, 6))}
+            onBlur={valider.estimated_participants}
+            keyboardType="number-pad"
+            placeholder="500"
+            erreur={manquants.has('estimated_participants') ? 'À renseigner pour la validation' : ''}
+          />
+          <CaseTexte
+            libelle="Description"
+            value={description}
+            onChangeText={setDescription}
+            onBlur={valider.message}
+            multiline
+            maxLength={2000}
+            placeholder="Parcours, ambiance, ce qu'il faut savoir avant de venir"
+            autoCapitalize="sentences"
+            erreur={manquants.has('message') ? 'À renseigner pour la validation' : ''}
+          />
           <TouchableOpacity
             onPress={choisirCover}
             disabled={coverBusy}
-            activeOpacity={0.85}
-            style={{ height: 160, borderRadius: 18, overflow: 'hidden', backgroundColor: V.champ, alignItems: 'center', justifyContent: 'center' }}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={cover ? 'Changer la photo de couverture' : 'Choisir une photo de couverture'}
+            style={{ height: 84, borderRadius: 14, backgroundColor: '#F3EEFF', alignItems: 'center', justifyContent: 'center', marginBottom: 8, overflow: 'hidden', borderWidth: 2, borderColor: manquants.has('cover_image') ? V.bordManque : 'transparent' }}
           >
             {cover ? (
-              <ExpoImage source={{ uri: cover }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
-            ) : (
-              <Text style={{ fontFamily: 'Montserrat', fontSize: 14, color: manquants.has('cover_image') ? C.error : V.libelle }}>
-                Ajoute une photo de couverture
+              <ExpoImage source={{ uri: cover }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: 0.35 }} contentFit="cover" />
+            ) : null}
+            {coverBusy ? <ActivityIndicator size="small" color={C.orga} /> : (
+              <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: V.texte }}>
+                {cover ? 'Changer la photo de couverture' : '+ Photo de couverture'}
               </Text>
             )}
-            <View style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: '#fff', borderRadius: 999, paddingVertical: 7, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              {coverBusy ? <ActivityIndicator size="small" color={C.orga} /> : null}
-              <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 13, color: C.orga }}>
-                {coverBusy ? 'Envoi…' : cover ? 'Changer la photo' : 'Choisir une photo'}
-              </Text>
-            </View>
           </TouchableOpacity>
-          {manquants.has('cover_image') ? <Pied erreur>La photo de couverture est demandée pour la validation.</Pied> : null}
-
-          {/* L'event */}
-          <TitreSection>L'event</TitreSection>
-          <Bloc>
-            <Ligne seule>
-              <Champ
-                value={nom}
-                onChangeText={setNom}
-                onBlur={valider.name}
-                placeholder="Nom de l'event"
-                accessibilityLabel="Nom de l'event"
-                autoCapitalize="sentences"
-                returnKeyType="done"
-                aGauche
-                style={{ height: 44, fontSize: 16, fontFamily: 'Montserrat-SemiBold' }}
-              />
-            </Ligne>
-            <Ligne libelle="Type">
-              <ChampBouton valeur={type ? displayEventType(type) : ''} placeholder="Choisir" icone="liste" onPress={() => { Keyboard.dismiss(); setPicker('type'); }} />
-            </Ligne>
-            <Ligne libelle="Date" manque={manquants.has('event_date')}>
-              <ChampBouton
-                valeur={dateAffichee}
-                placeholder={manquants.has('event_date') ? 'À renseigner' : 'À venir'}
-                manque={manquants.has('event_date')}
-                icone="calendrier"
-                onPress={() => { Keyboard.dismiss(); setPicker('date'); }}
-              />
-            </Ligne>
-            <Ligne libelle="Heure de début">
-              <ChampBouton valeur={heure} placeholder="Facultatif" onPress={() => { Keyboard.dismiss(); setPicker('heure'); }} />
-            </Ligne>
-            <Ligne libelle="Lieu">
-              <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-                <Champ
-                  value={cp}
-                  onChangeText={(v) => setCp(v.replace(/\D/g, '').slice(0, 5))}
-                  onBlur={valider.location}
-                  keyboardType="number-pad"
-                  maxLength={5}
-                  placeholder="27400"
-                  accessibilityLabel="Code postal"
-                  style={{ minWidth: 56, paddingRight: 2 }}
-                />
-                <Champ
-                  value={ville}
-                  onChangeText={setVille}
-                  onBlur={valider.location}
-                  placeholder="Ville"
-                  accessibilityLabel="Ville"
-                  autoCapitalize="words"
-                  style={{ minWidth: 52, flexShrink: 1, paddingLeft: 2 }}
-                />
-              </View>
-            </Ligne>
-            {lieuErreur ? (
-              <Ligne libelle=" ">
-                <Text style={{ fontFamily: 'Montserrat', fontSize: 12, color: C.error, textAlign: 'right', paddingVertical: 8 }}>
-                  {lieuErreur}
-                </Text>
-              </Ligne>
-            ) : null}
-            {/* Les communes ne s affichent que s il faut choisir : une ville deja
-                valide (Louviers pour 27400) n affiche plus les 30 communes. */}
-            {villes.length > 1 && !villes.includes(ville) ? (
-              <Ligne libelle=" ">
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: 8 }}>
-                  {villes.map((v) => {
-                    const actif = v === ville;
-                    return (
-                      <TouchableOpacity
-                        key={v}
-                        onPress={() => {
-                          setVille(v);
-                          const loc = `${v} (${cp})`;
-                          if (loc !== sauve.current.location) enregistrer({ location: loc });
-                        }}
-                        style={{ paddingVertical: 7, paddingHorizontal: 11, borderRadius: 999, backgroundColor: actif ? C.orga : V.champ }}
-                      >
-                        <Text style={{ fontFamily: 'Montserrat-Medium', fontSize: 13, color: actif ? '#fff' : V.texte }}>{v}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </Ligne>
-            ) : null}
-            <Ligne libelle="Participants" manque={manquants.has('estimated_participants')}>
-              {/* Un nombre estime, pas un compte : « Environ » le dit avant
-                  la valeur, y compris quand elle est remplie. */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
-                <Text style={{ fontFamily: 'Montserrat', fontSize: 15, color: V.libelle }}>Environ</Text>
-                <Champ
-                  value={participants}
-                  onChangeText={(v) => setParticipants(v.replace(/\D/g, '').slice(0, 6))}
-                  onBlur={valider.estimated_participants}
-                  keyboardType="number-pad"
-                  placeholder={manquants.has('estimated_participants') ? 'À renseigner' : '500'}
-                  manque={manquants.has('estimated_participants')}
-                  style={{ minWidth: 30, paddingLeft: 4 }}
-                />
-              </View>
-            </Ligne>
-          </Bloc>
-
-          {/* Epreuves */}
-          <TitreSection>Épreuves</TitreSection>
-          <Bloc>
-            {courses.map((c, i) => (
-              <LigneEpreuve
-                key={c._k}
-                label={c.label}
-                km={c.km}
-                time={c.time}
-                elevation={c.elevation}
-                // Pas le type de l event en gris : il se lisait comme un nom par
-                // defaut, alors qu un nom vide s affiche « 10 km » tout court.
-                placeholderNom="Ex. Les Crêtes"
-                auto={!c.label_only}
-                titreAuto={raceTitle(c)}
-                onReset={() => reinitialiserTitre(i)}
-                onLabel={(v) => (v.trim() ? majCourse(i, { label: v.slice(0, 40), label_only: true }) : reinitialiserTitre(i))}
-                onKm={(v) => majCourse(i, 'km', v.replace(',', '.').replace(/[^\d.]/g, ''))}
-                onElevation={(v) => majCourse(i, 'elevation', v.replace(/\D/g, '').slice(0, 5))}
-                onHeure={() => { Keyboard.dismiss(); setPicker({ course: i }); }}
-                onRetirer={() => retirerCourse(i)}
-                onBlur={() => valider.distances()}
-              />
-            ))}
-            <AjouterEpreuve onPress={ajouterCourse} />
-          </Bloc>
-          {manquants.has('distances') ? <Pied erreur>Ajoute au moins une épreuve avec sa distance.</Pied> : null}
-
-          {/* Contact */}
-          <TitreSection>Contact public</TitreSection>
-          <Bloc>
-            <Ligne libelle="Email">
-              <Champ
-                value={email}
-                onChangeText={setEmail}
-                onBlur={valider.contact}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder="contact@monevent.fr"
-              />
-            </Ligne>
-            <Ligne libelle="Téléphone">
-              <Champ
-                value={tel}
-                onChangeText={setTel}
-                onBlur={valider.phone}
-                keyboardType="phone-pad"
-                placeholder="Facultatif"
-              />
-            </Ligne>
-            <Ligne libelle="Site web">
-              <Champ
-                value={site}
-                onChangeText={setSite}
-                onBlur={valider.website}
-                keyboardType="url"
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder="Facultatif"
-              />
-            </Ligne>
-          </Bloc>
-          <Pied erreur={contactManque}>
-            {contactManque ? "Renseigne au moins un des trois : les coureurs le voient sur la page de l'event." : "Visible par tous les coureurs, sur la page de l'event. Ton email privé reste dans ton compte."}
-          </Pied>
-
-          {/* Page de l'event */}
-          <TitreSection>Page de l'event</TitreSection>
-          <Bloc>
-            <Ligne seule>
-              <Champ
-                value={description}
-                onChangeText={setDescription}
-                onBlur={valider.message}
-                multiline
-                maxLength={2000}
-                placeholder={manquants.has('message') ? 'Description · à renseigner' : "Parcours, ambiance, ce qu'il faut savoir avant de venir"}
-                manque={manquants.has('message')}
-                accessibilityLabel="Description"
-                autoCapitalize="sentences"
-              />
-            </Ligne>
-            <Ligne libelle="Adresse">
-              <Champ
-                value={adresse}
-                onChangeText={setAdresse}
-                onBlur={valider.address}
-                placeholder="Facultatif"
-                autoCapitalize="sentences"
-              />
-            </Ligne>
-            {adresse.trim() ? (
-              <TouchableOpacity
-                onPress={ouvrirCarte}
-                activeOpacity={0.7}
-                accessibilityRole="link"
-                style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, backgroundColor: V.ligne }}
-              >
-                <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.orga }}>Voir sur la carte ↗</Text>
-              </TouchableOpacity>
-            ) : null}
-          </Bloc>
-          <Pied>L'adresse place la carte sur la page de l'event.</Pied>
-
-          {ev.is_draft === true ? (
-            <Text style={{ fontFamily: 'Montserrat', fontSize: 13, color: V.libelle, textAlign: 'center', marginTop: 24 }}>
-              {nbManquants === 0
-                ? 'Prêt à envoyer en validation'
-                : `${nbRequis - nbManquants} sur ${nbRequis} pour l'envoyer en validation`}
-            </Text>
+          {manquants.has('cover_image') ? <AideFeuille erreur>La photo de couverture est demandée pour la validation.</AideFeuille> : null}
+          <CaseTexte
+            libelle="Adresse du départ"
+            value={adresse}
+            onChangeText={setAdresse}
+            onBlur={valider.address}
+            placeholder="Facultatif"
+            autoCapitalize="sentences"
+            aide="Elle place la carte sur la page de l'event."
+          />
+          {adresse.trim() ? (
+            <TouchableOpacity onPress={ouvrirCarte} hitSlop={6} accessibilityRole="link" style={{ alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 4 }}>
+              <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.primary }}>Voir sur la carte ↗</Text>
+            </TouchableOpacity>
           ) : null}
+
+          <TitreFeuille>Contact public</TitreFeuille>
+          <AideFeuille erreur={contactManque}>
+            {contactManque ? "Renseigne au moins un des trois : les coureurs le voient sur la page de l'event." : "Visible par les coureurs sur la page de l'event. Un seul suffit. Ton email privé reste dans ton compte."}
+          </AideFeuille>
+          <CaseTexte
+            libelle="Email"
+            value={email}
+            onChangeText={setEmail}
+            onBlur={valider.contact}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder="contact@monevent.fr"
+          />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <CaseTexte libelle="Téléphone" value={tel} onChangeText={setTel} onBlur={valider.phone} keyboardType="phone-pad" placeholder="Facultatif" style={{ flex: 1 }} />
+            <CaseTexte libelle="Site web" value={site} onChangeText={setSite} onBlur={valider.website} keyboardType="url" autoCapitalize="none" autoCorrect={false} placeholder="Facultatif" style={{ flex: 1 }} />
+          </View>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
 

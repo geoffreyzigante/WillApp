@@ -458,13 +458,14 @@ export function PlusTard({ ouvert, onPress }) {
 // petit au-dessus de la valeur. Jumeaux du site : lem-carte, lem-ep-*.
 const LAVANDE = '#F3EEFF';
 
-export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, faits, onFermer }) {
+export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, faits, onFermer, haut = 62, note, noteErreur, etatTexte }) {
   // Noir orga tant qu aucune epreuve n a de type, puis la couleur du type.
   const fond = teinte || C.orga;
-  const n = faits.filter(Boolean).length;
+  const barres = faits || [];
+  const n = barres.filter(Boolean).length;
   const pale = { opacity: 0.5 };
   return (
-    <GrainViolet color={fond} style={{ paddingHorizontal: 18, paddingTop: 62, paddingBottom: 46 }}>
+    <GrainViolet color={fond} style={{ paddingHorizontal: 18, paddingTop: haut, paddingBottom: 46 }}>
       {cover ? (
         <>
           <ExpoImage source={{ uri: cover }} style={{ position: 'absolute', top: 0, bottom: 0, left: '45%', right: 0 }} contentFit="cover" transition={200} />
@@ -478,15 +479,23 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
           />
         </>
       ) : null}
-      <TouchableOpacity
-        onPress={onFermer}
-        hitSlop={14}
-        accessibilityRole="button"
-        accessibilityLabel="Fermer"
-        style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}
-      >
-        <Text style={{ fontFamily: 'Montserrat', color: '#fff', fontSize: 15, lineHeight: lh(15, 18, 'Montserrat') }}>✕</Text>
-      </TouchableOpacity>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <TouchableOpacity
+          onPress={onFermer}
+          hitSlop={14}
+          accessibilityRole="button"
+          accessibilityLabel="Fermer"
+          style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={{ fontFamily: 'Montserrat', color: '#fff', fontSize: 15, lineHeight: lh(15, 18, 'Montserrat') }}>✕</Text>
+        </TouchableOpacity>
+        {/* Etat de l enregistrement (« Enregistré », ou l erreur) : feuille de modification. */}
+        {note ? (
+          <Text accessibilityLiveRegion="polite" numberOfLines={2} style={{ flexShrink: 1, fontFamily: noteErreur ? 'Montserrat-SemiBold' : 'Montserrat', fontSize: 12, lineHeight: lh(12, 15, 'Montserrat'), color: '#fff', textAlign: 'right', backgroundColor: noteErreur ? C.error : 'transparent', paddingHorizontal: noteErreur ? 8 : 0, paddingVertical: noteErreur ? 3 : 0, borderRadius: 8, overflow: 'hidden' }}>
+            {note}
+          </Text>
+        ) : null}
+      </View>
       <Text style={[s.eventDate, { letterSpacing: 1.1, opacity: 1, marginTop: 18 }, !date && pale]}>{date || 'DATE'}</Text>
       <Text numberOfLines={2} style={[s.eventName, { fontSize: 28, lineHeight: lh(28, 30), marginBottom: 6 }, !nom && pale]}>{nom || 'Nom de ton event'}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -498,17 +507,21 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
           </>
         ) : null}
       </View>
-      <View style={{ flexDirection: 'row', gap: 5, marginTop: 16 }}>
-        {faits.map((f, i) => (
-          <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: f ? '#fff' : 'rgba(255,255,255,0.35)' }} />
-        ))}
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#fff' }} />
-        <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 13, lineHeight: lh(13, 17, 'Montserrat'), color: '#fff' }}>
-          {n === faits.length ? 'Prêt à être créé' : `Brouillon · ${n} info${n > 1 ? 's' : ''} sur ${faits.length}`}
-        </Text>
-      </View>
+      {barres.length ? (
+        <View style={{ flexDirection: 'row', gap: 5, marginTop: 16 }}>
+          {barres.map((f, i) => (
+            <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: f ? '#fff' : 'rgba(255,255,255,0.35)' }} />
+          ))}
+        </View>
+      ) : null}
+      {barres.length || etatTexte ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#fff' }} />
+          <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 13, lineHeight: lh(13, 17, 'Montserrat'), color: '#fff' }}>
+            {etatTexte || (n === barres.length ? 'Prêt à être créé' : `Brouillon · ${n} info${n > 1 ? 's' : ''} sur ${barres.length}`)}
+          </Text>
+        </View>
+      ) : null}
     </GrainViolet>
   );
 }
@@ -588,7 +601,7 @@ export function CaseBouton({ libelle, valeur, placeholder, onPress, erreur, aide
 export function EpreuveLigne({
   premiere, ouverte, onToggle, titre, numero, detail, couleur, erreur,
   types, type, libelleType, couleurType, onType,
-  nom, onNom, km, onKm, time, onHeure, elevation, onElevation, onRetirer,
+  nom, onNom, km, onKm, time, onHeure, elevation, onElevation, onRetirer, onBlur,
 }) {
   return (
     <View style={{ borderTopWidth: premiere ? 0 : 1, borderTopColor: '#EEE9F8' }}>
@@ -627,12 +640,12 @@ export function EpreuveLigne({
           </View>
           {erreur ? <AideFeuille erreur>{erreur}</AideFeuille> : null}
           {type === 'autre' ? (
-            <CaseTexte libelle="Nom de l'épreuve" value={nom} onChangeText={onNom} placeholder="Course des enfants" autoCapitalize="sentences" maxLength={40} />
+            <CaseTexte libelle="Nom de l'épreuve" value={nom} onChangeText={onNom} onBlur={onBlur} placeholder="Course des enfants" autoCapitalize="sentences" maxLength={40} />
           ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <CaseTexte libelle="Distance, km" value={km} onChangeText={onKm} keyboardType="decimal-pad" placeholder="21" style={{ flex: 1 }} />
+            <CaseTexte libelle="Distance, km" value={km} onChangeText={onKm} onBlur={onBlur} keyboardType="decimal-pad" placeholder="21" style={{ flex: 1 }} />
             <CaseBouton libelle="Départ" valeur={time} placeholder="09:00" onPress={onHeure} style={{ flex: 1 }} />
-            <CaseTexte libelle="D+, m" value={elevation} onChangeText={onElevation} keyboardType="number-pad" placeholder="—" style={{ flex: 1 }} />
+            <CaseTexte libelle="D+, m" value={elevation} onChangeText={onElevation} onBlur={onBlur} keyboardType="number-pad" placeholder="—" style={{ flex: 1 }} />
           </View>
           <TouchableOpacity onPress={onRetirer} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'flex-start', padding: 4 }}>
             <Text style={{ fontFamily: 'Montserrat-Medium', fontSize: 13, color: V.libelle }}>Retirer cette épreuve</Text>
