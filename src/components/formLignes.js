@@ -608,7 +608,7 @@ export function CaseTexte({ libelle, erreur, aide, style, multiline, onFocus, on
       onPress={() => ref.current?.focus()}
       style={[caseBase, actif && { backgroundColor: '#fff', borderColor: C.orga }, !actif && !!erreur && { borderColor: V.bordManque }, style]}
     >
-      <Text numberOfLines={1} style={caseLibelle}>{libelle}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={caseLibelle}>{libelle}</Text>
       <TextInput
         ref={ref}
         {...props}
@@ -627,7 +627,7 @@ export function CaseTexte({ libelle, erreur, aide, style, multiline, onFocus, on
 export function CaseBouton({ libelle, valeur, placeholder, onPress, erreur, aide, style, icone }) {
   return (
     <TouchableOpacity activeOpacity={0.7} onPress={onPress} style={[caseBase, !!erreur && { borderColor: V.bordManque }, style]}>
-      <Text numberOfLines={1} style={caseLibelle}>{libelle}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={caseLibelle}>{libelle}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 24 }}>
         <Text numberOfLines={1} style={[caseValeur, { flexShrink: 1 }, !valeur && { color: '#9A93AE', fontFamily: 'Montserrat-Medium' }]}>{valeur || placeholder}</Text>
         {icone === 'calendrier' ? <Icon.Calendar size={16} color={C.orga} /> : null}
@@ -656,7 +656,8 @@ export function EpreuveLigne({
         <Text numberOfLines={1} style={{ flex: 1, fontFamily: 'AVEstiana', fontSize: 17, lineHeight: lh(17, 23, 'AVEstiana'), color: titre ? V.texte : '#B5B0C3' }}>
           {titre || `Épreuve ${numero}`}
         </Text>
-        {detail ? <Text numberOfLines={1} style={{ fontFamily: 'Montserrat', fontSize: 12.5, color: V.libelle }}>{detail}</Text> : null}
+        {/* Heure et denivele saisis : en noir, graisse soutenue. */}
+        {detail ? <Text numberOfLines={1} style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 13.5, color: V.texte }}>{detail}</Text> : null}
         <Text style={{ fontFamily: 'Montserrat', fontSize: 24, lineHeight: lh(24, 28, 'Montserrat'), color: '#8D87A1', transform: [{ rotate: ouverte ? '90deg' : '0deg' }] }}>›</Text>
       </TouchableOpacity>
       {ouverte ? (
@@ -683,11 +684,11 @@ export function EpreuveLigne({
             <CaseTexte libelle="Nom de l'épreuve" value={nom} onChangeText={onNom} onBlur={onBlur} placeholder="Course des enfants" autoCapitalize="sentences" maxLength={40} />
           ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <CaseTexte libelle="Distance, km" value={km} onChangeText={onKm} onBlur={onBlur} keyboardType="decimal-pad" placeholder="21" style={{ flex: 1 }} />
-            <CaseBouton libelle="Départ" valeur={time} placeholder="09:00" onPress={onHeure} style={{ flex: 1 }} />
-            <CaseTexte libelle="D+, m" value={elevation} onChangeText={onElevation} onBlur={onBlur} keyboardType="number-pad" placeholder="—" style={{ flex: 1 }} />
+            <CaseTexte libelle="Distance (km)" value={km} onChangeText={onKm} onBlur={onBlur} keyboardType="decimal-pad" placeholder="21" style={{ flex: 1 }} />
+            <CaseBouton libelle="Heure de départ" valeur={time} placeholder="09:00" onPress={onHeure} style={{ flex: 1 }} />
+            <CaseTexte libelle="Dénivelé (m)" value={elevation} onChangeText={onElevation} onBlur={onBlur} keyboardType="number-pad" placeholder="—" style={{ flex: 1 }} />
           </View>
-          <TouchableOpacity onPress={onRetirer} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'flex-start', padding: 4 }}>
+          <TouchableOpacity onPress={onRetirer} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'flex-end', padding: 4 }}>
             <Text style={{ fontFamily: 'Montserrat-Medium', fontSize: 13, color: V.libelle }}>Retirer cette épreuve</Text>
           </TouchableOpacity>
         </View>
