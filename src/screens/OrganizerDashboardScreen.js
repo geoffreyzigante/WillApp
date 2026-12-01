@@ -18,7 +18,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { CtaWill, CtaWill2 } from '../components/CtaWill';
 import { OrganizerEventDetailScreen } from './OrganizerEventDetailScreen';
 import { isUpcoming, formatDateLong, cityLabel, displayEventType, typesDeLEvent } from '../utils/format';
-import { PillsTypes } from '../components/PillsTypes';
+import { TypesLigne } from '../components/PillsTypes';
 import { T } from '../constants/tokens';
 import { RefreshableScrollView } from '../components/loaders';
 import { C, colorForType } from '../constants/colors';
@@ -261,14 +261,8 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
                   <Text style={[s.eventName, { fontSize: 26, lineHeight: lh(26, 28), marginBottom: 4 }]} numberOfLines={2} ellipsizeMode="tail">{e.name}</Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Text style={[s.eventLocation, { marginTop: 0, color: '#fff', flexShrink: 1 }]} numberOfLines={1}>{cityLabel(e.location)}</Text>
-                    {(e.event_type && typesDeLEvent(e).length < 2) ? (
-                      <>
-                        <View style={{ width: 1, height: 13, marginHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.45)' }} />
-                        <Text style={[s.eventLocation, { marginTop: 0, color: '#fff' }]} numberOfLines={1}>{displayEventType(e.event_type)}</Text>
-                      </>
-                    ) : null}
+                    <TypesLigne types={typesDeLEvent(e)} styleTexte={[s.eventLocation, { marginTop: 0, color: '#fff' }]} />
                   </View>
-                  <PillsTypes types={typesDeLEvent(e)} />
                   {cd ? (
                     /* Meme decompte que la hero de la fiche event. */
                     <Text style={{ position: 'absolute', top: 0, right: 0, color: '#fff', fontFamily: 'Montserrat-Bold', fontSize: 28, lineHeight: lh(28, 28, 'Montserrat'), includeFontPadding: false, letterSpacing: -0.8, transform: [{ skewX: '-14deg' }] }}>

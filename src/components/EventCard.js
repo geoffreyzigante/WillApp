@@ -17,7 +17,7 @@ import Svg, { Path } from 'react-native-svg';
 import { colorForType } from '../constants/colors';
 import { s } from '../constants/styles';
 import { formatDateLong, cityLabel, displayEventType, typesDeLEvent } from '../utils/format';
-import { PillsTypes } from './PillsTypes';
+import { TypesLigne } from './PillsTypes';
 
 export function EventCard({ event, onPress, isFollowing, onToggleFollow, style }) {
   const tint = colorForType(event.event_type);
@@ -52,14 +52,8 @@ export function EventCard({ event, onPress, isFollowing, onToggleFollow, style }
             n a plus de pastille. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
           <Text style={[s.eventLocation, { marginTop: 0, color: '#fff', flexShrink: 1 }]} numberOfLines={1}>{cityLabel(event.location)}</Text>
-          {(event.event_type && typesDeLEvent(event).length < 2) ? (
-            <>
-              <View style={{ width: 1, height: 13, marginHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.45)' }} />
-              <Text style={[s.eventLocation, { marginTop: 0, color: '#fff' }]} numberOfLines={1}>{displayEventType(event.event_type)}</Text>
-            </>
-          ) : null}
+          <TypesLigne types={typesDeLEvent(event)} styleTexte={[s.eventLocation, { marginTop: 0, color: '#fff' }]} />
         </View>
-        <PillsTypes types={typesDeLEvent(event)} />
       </View>
       {onToggleFollow && (
         <TouchableOpacity

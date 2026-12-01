@@ -22,7 +22,7 @@ import { T } from '../constants/tokens';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { s } from '../constants/styles';
-import { PillsTypes } from './PillsTypes';
+import { TypesLigne } from './PillsTypes';
 import { ActivityIndicator } from 'react-native';
 
 // Valeurs de la maquette (evf-* dans dashboard/src/design/styles.css).
@@ -459,7 +459,7 @@ export function PlusTard({ ouvert, onPress }) {
 const LAVANDE = '#F3EEFF';
 
 export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, faits, onFermer, haut = 62, note, noteErreur, etatTexte, onNom, onDate, onVille, types }) {
-  // Plusieurs types d epreuve : une pastille par type, sous la ville.
+  // Plusieurs types d epreuve : « Ville | Trail | Marche », un filet par type.
   const plusieurs = Array.isArray(types) && types.length > 1;
   // Violet Will tant qu aucune epreuve n a de type (demande du 1er dec.),
   // puis la couleur du type.
@@ -538,14 +538,8 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
         ) : (
           <Text numberOfLines={1} style={[s.eventLocation, { marginTop: 0, color: '#fff', flexShrink: 1 }, !ville && pale]}>{ville || 'Ville'}</Text>
         )}
-        {(typeLibelle && !plusieurs) ? (
-          <>
-            <View style={{ width: 1, height: 13, marginHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.45)' }} />
-            <Text numberOfLines={1} style={[s.eventLocation, { marginTop: 0, color: '#fff' }]}>{typeLibelle}</Text>
-          </>
-        ) : null}
+        <TypesLigne types={plusieurs ? types : (typeLibelle ? [typeLibelle] : [])} styleTexte={[s.eventLocation, { marginTop: 0, color: '#fff' }]} />
       </View>
-      <PillsTypes types={types} />
       {barres.length ? (
         <View style={{ flexDirection: 'row', gap: 5, marginTop: 16 }}>
           {barres.map((f, i) => (
