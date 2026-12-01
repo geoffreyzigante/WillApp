@@ -619,7 +619,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
             erreur={manquants.has('event_date') ? 'À renseigner pour la validation' : ''}
             onPress={() => { Keyboard.dismiss(); setPicker('date'); }}
           />
-          <CaseBouton libelle="Heure de début" valeur={heure} placeholder="Facultatif" onPress={() => { Keyboard.dismiss(); setPicker('heure'); }} />
+          <CaseBouton libelle="Heure de début" valeur={heure ? String(heure).replace(':', 'h') : heure} placeholder="Facultatif" onPress={() => { Keyboard.dismiss(); setPicker('heure'); }} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <CaseTexte
               libelle="Code postal"
@@ -672,7 +672,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
               ouverte={epOuverte === c._k}
               onToggle={() => { Keyboard.dismiss(); setEpOuverte(o => (o === c._k ? null : c._k)); }}
               titre={raceTitle(c)}
-              detail={[c.time ? `Départ ${c.time}` : '', c.elevation ? `D+ ${c.elevation} m` : ''].filter(Boolean).join(' · ')}
+              detail={[c.time ? `Départ ${String(c.time).replace(':', 'h')}` : '', c.elevation ? `D+ ${c.elevation} m` : ''].filter(Boolean).join(' · ')}
               couleur={typeDe(c) ? colorForType(typeDe(c)) : null}
               types={EVENT_TYPES}
               type={typeDe(c)}

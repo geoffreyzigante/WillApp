@@ -13,7 +13,8 @@
 // Ces briques vivent hors des composants : un composant redefini a chaque
 // rendu perdrait le focus du champ a chaque frappe.
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import Svg, { Path } from 'react-native-svg';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
 import { C } from '../constants/colors';
 import { lh } from '../constants/typo';
@@ -638,6 +639,21 @@ export function EpreuveLigne({
   types, type, libelleType, couleurType, onType,
   nom, onNom, km, onKm, time, onHeure, elevation, onElevation, onRetirer, onBlur,
 }) {
+  // Corbeille : une epreuve remplie demande « Retirer ? » avant de partir.
+  const [aConfirmer, setAConfirmer] = useState(false);
+  const minuteur = useRef(null);
+  useEffect(() => () => clearTimeout(minuteur.current), []);
+  const retirer = () => {
+    if (titre && !aConfirmer) {
+      setAConfirmer(true);
+      clearTimeout(minuteur.current);
+      minuteur.current = setTimeout(() => setAConfirmer(false), 3000);
+      return;
+    }
+    clearTimeout(minuteur.current);
+    setAConfirmer(false);
+    onRetirer?.();
+  };
   return (
     <View style={{ marginBottom: titre ? 8 : 0 }}>
       {/* Epreuve remplie : une carte lavande (rayon 14), titre plus grand,
@@ -648,7 +664,7 @@ export function EpreuveLigne({
         accessibilityRole="button"
         accessibilityState={{ expanded: ouverte }}
         style={titre
-          ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 14, paddingRight: 12, borderRadius: 14, backgroundColor: LAVANDE }
+          ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 14, paddingRight: 10, borderRadius: 14, backgroundColor: LAVANDE }
           : { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingHorizontal: 4 }}
       >
         <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: couleur || '#D5D0E2' }} />
@@ -658,6 +674,21 @@ export function EpreuveLigne({
           </Text>
           {detail ? <Text numberOfLines={1} style={{ fontFamily: 'Montserrat-Medium', fontSize: 13, lineHeight: lh(13, 17, 'Montserrat'), marginTop: 2, color: '#4A4460' }}>{detail}</Text> : null}
         </View>
+        <TouchableOpacity
+          onPress={retirer}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel="Retirer cette épreuve"
+          style={{ minWidth: 36, height: 36, paddingHorizontal: 9, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: aConfirmer ? '#C2334D' : 'transparent' }}
+        >
+          {aConfirmer ? (
+            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 13, color: '#fff' }}>Retirer ?</Text>
+          ) : (
+            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+              <Path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" stroke="#8D87A1" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+            </Svg>
+          )}
+        </TouchableOpacity>
         <Text style={{ fontFamily: 'Montserrat', fontSize: 24, lineHeight: lh(24, 28, 'Montserrat'), color: '#8D87A1', transform: [{ rotate: ouverte ? '90deg' : '0deg' }] }}>›</Text>
       </TouchableOpacity>
       {ouverte ? (
@@ -685,12 +716,9 @@ export function EpreuveLigne({
           ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <CaseTexte serre libelle="Distance (km)" value={km} onChangeText={onKm} onBlur={onBlur} keyboardType="decimal-pad" placeholder="21" style={{ flex: 1 }} />
-            <CaseBouton libelle="Heure de départ" valeur={time} placeholder="09:00" onPress={onHeure} style={{ flex: 1 }} />
+            <CaseBouton libelle="Heure de départ" valeur={time ? String(time).replace(':', 'h') : time} placeholder="09h00" onPress={onHeure} style={{ flex: 1 }} />
             <CaseTexte serre libelle="Dénivelé (m)" value={elevation} onChangeText={onElevation} onBlur={onBlur} keyboardType="number-pad" placeholder="—" style={{ flex: 1 }} />
           </View>
-          <TouchableOpacity onPress={onRetirer} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'flex-end', padding: 4 }}>
-            <Text style={{ fontFamily: 'Montserrat-Medium', fontSize: 13, color: V.libelle }}>Retirer cette épreuve</Text>
-          </TouchableOpacity>
         </View>
       ) : null}
     </View>
