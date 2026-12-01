@@ -672,7 +672,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
               ouverte={epOuverte === c._k}
               onToggle={() => { Keyboard.dismiss(); setEpOuverte(o => (o === c._k ? null : c._k)); }}
               titre={raceTitle(c)}
-              detail={[c.time, c.elevation ? `D+ ${c.elevation} m` : ''].filter(Boolean).join(' · ')}
+              detail={[c.time ? `Départ ${c.time}` : '', c.elevation ? `D+ ${c.elevation} m` : ''].filter(Boolean).join(' · ')}
               couleur={typeDe(c) ? colorForType(typeDe(c)) : null}
               types={EVENT_TYPES}
               type={typeDe(c)}

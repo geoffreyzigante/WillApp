@@ -7019,7 +7019,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   ouverte={epOuverte === idx}
                   onToggle={() => { Keyboard.dismiss(); setEpOuverte(o => (o === idx ? -1 : idx)); }}
                   titre={titreEpreuve(d)}
-                  detail={[d.time, d.elevation ? `D+ ${d.elevation} m` : ''].filter(Boolean).join(' · ')}
+                  detail={[d.time ? `Départ ${d.time}` : '', d.elevation ? `D+ ${d.elevation} m` : ''].filter(Boolean).join(' · ')}
                   couleur={d.type ? colorForType(d.type) : null}
                   erreur={showErr[1] && idx === 0 && !d.type ? 'Choisis le type de ta première épreuve' : ''}
                   types={types}
