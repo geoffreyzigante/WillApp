@@ -6913,6 +6913,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
             date={dateTbd ? 'DATE À VENIR' : (dateAffichee ? dateAffichee.toUpperCase() : '')}
             ville={city?.trim() ? `${city.trim()}${/^\d{5}$/.test(postalCode) ? ` (${postalCode.slice(0, 2)})` : ''}` : ''}
             typeLibelle={eventType ? displayEventType(eventType) : ''}
+            types={[...new Set(distances.map(d => d.type).filter(t => t && t !== 'autre').map(t => displayEventType(t)))]}
             teinte={eventType ? colorForType(eventType) : null}
             cover={apercuCover || null}
             faits={[!!name?.trim(), dateOk, !!city?.trim(), !!eventType]}

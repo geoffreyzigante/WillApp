@@ -25,7 +25,8 @@ import { AppHeader } from '../components/AppHeader';
 import { C, colorForType } from '../constants/colors';
 import { s } from '../constants/styles';
 import { API_URL } from '../constants/api';
-import { formatDateLong, formatDateLongMinuscule, cityLabel, displayEventType, isUpcoming } from '../utils/format';
+import { formatDateLong, formatDateLongMinuscule, cityLabel, displayEventType, isUpcoming, typesDeLEvent } from '../utils/format';
+import { PillsTypes } from '../components/PillsTypes';
 import { extractBurstTs, extractIdx } from '../utils/photo';
 import { selfieDotColor } from '../utils/styleHelpers';
 import { Haptics } from '../services/haptics';
@@ -582,16 +583,17 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                     {cityLabel(event.location)}
                   </Text>
                 ) : null}
-                {(cityLabel(event.location) && event.event_type) ? (
+                {(cityLabel(event.location) && event.event_type && typesDeLEvent(event).length < 2) ? (
                   <View style={{ width: 1, height: 14, marginHorizontal: 12, backgroundColor: 'rgba(255,255,255,0.45)' }} />
                 ) : null}
-                {event.event_type ? (
+                {(event.event_type && typesDeLEvent(event).length < 2) ? (
                   <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-Medium' }} numberOfLines={1}>
                     {displayEventType(event.event_type)}
                   </Text>
                 ) : null}
               </View>
             ) : null}
+            <PillsTypes types={typesDeLEvent(event)} />
             {(mapQuery || event.website) ? (
               <>
                 <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.25)', marginTop: 14, marginBottom: 12 }} />

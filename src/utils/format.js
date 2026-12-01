@@ -142,3 +142,27 @@ export const cityLabel = (location) => {
   if (!location) return '';
   return String(location).replace(/\((\d{2})\d{3}\)/, '($1)');
 };
+
+// Types d un event, dans l ordre : celui de l event, puis ceux de ses
+// epreuves (lus dans leur libelle, « Trail 21 km » -> Trail). Avec plusieurs
+// types, les cartes affichent une pastille par type (1er dec.). Jumeau de
+// typesDeLEvent() du dashboard (eventDisplay.js) et du site.
+export const typesDeLEvent = (ev) => {
+  const vus = new Set();
+  const out = [];
+  const pousser = (brut) => {
+    const lab = displayEventType(brut);
+    const k = String(lab || '').toLowerCase().trim();
+    if (!k || vus.has(k)) return;
+    vus.add(k);
+    out.push(lab);
+  };
+  pousser(ev?.event_type);
+  (Array.isArray(ev?.distances) ? ev.distances : []).forEach((d) => {
+    if (!d || typeof d !== 'object' || d.label_only) return;
+    const l = String(d.label || '').trim().toLowerCase();
+    const t = EVENT_TYPES.find((x) => x === l || displayEventType(x).toLowerCase() === l);
+    if (t) pousser(t);
+  });
+  return out;
+};

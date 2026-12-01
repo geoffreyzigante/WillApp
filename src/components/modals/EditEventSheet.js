@@ -584,6 +584,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
             date={dateAffichee ? dateAffichee.toUpperCase() : 'DATE À VENIR'}
             ville={ville.trim() ? `${ville.trim()}${/^\d{5}$/.test(cp) ? ` (${cp.slice(0, 2)})` : ''}` : ''}
             typeLibelle={type ? displayEventType(type) : ''}
+            types={[...new Set([type, ...courses.map(typeDe)].filter(t => t && t !== 'autre').map(t => displayEventType(t)))]}
             teinte={type ? colorForType(type) : null}
             cover={cover || null}
             onFermer={fermer}
