@@ -459,8 +459,9 @@ export function PlusTard({ ouvert, onPress }) {
 const LAVANDE = '#F3EEFF';
 
 export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, faits, onFermer, haut = 62, note, noteErreur, etatTexte, onNom, onDate, onVille }) {
-  // Noir orga tant qu aucune epreuve n a de type, puis la couleur du type.
-  const fond = teinte || C.orga;
+  // Violet Will tant qu aucune epreuve n a de type (demande du 1er dec.),
+  // puis la couleur du type.
+  const fond = teinte || C.primary;
   const barres = faits || [];
   const n = barres.filter(Boolean).length;
   const pale = { opacity: 0.5 };
