@@ -6476,8 +6476,10 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
   const titreEpreuve = (d) => {
     const km = String(d.km || '').trim();
     const nom = String(d.label || '').trim();
-    if (d.type === 'autre' && nom) return nom;
-    return [d.type ? displayEventType(d.type) : '', km ? `${km} km` : ''].join(' ').trim();
+    // « Autre » = un type saisi a la main (« Canicross ») : comme les autres
+    // types, il est suivi de la distance (« Canicross 10 km »).
+    const prefixe = d.type === 'autre' ? (nom || 'Autre') : (d.type ? displayEventType(d.type) : '');
+    return [prefixe, km ? `${km} km` : ''].join(' ').trim();
   };
   const typePrecedentRef = useRef(eventType);
   useEffect(() => {
@@ -6723,7 +6725,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
             const libre = d.type === 'autre' && !!nomLibre;
             const out = {
               label: isEdit ? nomLibre : (libre ? nomLibre : (d.type ? displayEventType(d.type) : '')),
-              label_only: isEdit ? !!d.label_only : libre,
+              label_only: isEdit ? !!d.label_only : false,
               km: parseFloat(d.km) || 0,
               time: d.time || '',
               elevation: d.elevation || '',

@@ -519,15 +519,19 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
     Linking.openURL(url).catch(() => {});
   };
   // Le type appartient a l epreuve (1er dec.). On le lit dans son libelle :
-  // « Trail » -> trail, nom libre (label_only) -> autre. Un libelle ancien
-  // qui ne correspond a aucun type reste tel quel tant qu on n y touche pas.
+  // « Trail » -> trail ; tout autre libelle -> « Autre », avec ce libelle
+  // comme type saisi a la main.
+  // « Autre » = un type saisi a la main (« Canicross »), suivi de la distance
+  // comme les autres. Une ancienne epreuve a nom seul (label_only) garde son
+  // affichage tant qu on ne change pas son type.
   const typeDe = (c) => {
-    if (c.label_only) return 'autre';
+    if (c.autre || c.label_only) return 'autre';
     const l = String(c.label || '').trim().toLowerCase();
-    return EVENT_TYPES.find(t => t === l || displayEventType(t).toLowerCase() === l) || '';
+    if (!l) return '';
+    return EVENT_TYPES.find(t => t === l || displayEventType(t).toLowerCase() === l) || 'autre';
   };
   const changerType = (i, t) => {
-    const patch = t === 'autre' ? { label: '', label_only: true } : { label: displayEventType(t), label_only: false };
+    const patch = t === 'autre' ? { label: '', label_only: false, autre: true } : { label: displayEventType(t), label_only: false, autre: false };
     const suivantes = courses.map((c, idx) => (idx === i ? { ...c, ...patch } : c));
     setCourses(suivantes);
     valider.distances(suivantes);
@@ -675,8 +679,8 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
               libelleType={displayEventType}
               couleurType={colorForType}
               onType={(t) => changerType(i, t)}
-              nom={c.label_only ? c.label : ''}
-              onNom={(v) => majCourse(i, { label: v.slice(0, 40), label_only: true })}
+              nom={typeDe(c) === 'autre' ? c.label : ''}
+              onNom={(v) => majCourse(i, { label: v.slice(0, 40), autre: true })}
               km={c.km}
               onKm={(v) => majCourse(i, 'km', v.replace(',', '.').replace(/[^\d.]/g, ''))}
               time={c.time}

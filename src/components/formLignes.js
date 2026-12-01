@@ -675,7 +675,7 @@ export function EpreuveLigne({
           </View>
           {erreur ? <AideFeuille erreur>{erreur}</AideFeuille> : null}
           {type === 'autre' ? (
-            <CaseTexte libelle="Nom de l'épreuve" value={nom} onChangeText={onNom} onBlur={onBlur} placeholder="Course des enfants" autoCapitalize="sentences" maxLength={40} />
+            <CaseTexte libelle="Type d'épreuve" value={nom} onChangeText={onNom} onBlur={onBlur} placeholder="Canicross" autoCapitalize="sentences" maxLength={40} />
           ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <CaseTexte libelle="Distance (km)" value={km} onChangeText={onKm} onBlur={onBlur} keyboardType="decimal-pad" placeholder="21" style={{ flex: 1 }} />
