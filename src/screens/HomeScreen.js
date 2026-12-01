@@ -554,7 +554,7 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
                       marginBottom: 12,
                       lineHeight: lh(16, 19),
                     }}>
-                      Tu veux utiliser Will{'\n'}sur ton prochain event ?
+                      Envie d'utiliser Will{'\n'}sur un prochain event ?
                     </Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                       <Text style={{

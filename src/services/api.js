@@ -29,7 +29,7 @@ export async function apiFetch(path, options = {}, { onAuthFailure } = {}) {
     r = await fetch(`${API_URL}${path}`, options);
   } catch (e) {
     if (e?.name === 'AbortError') throw e;
-    throw new Error('Connexion impossible. Vérifie ton réseau.');
+    throw new Error('Connexion impossible. Réseau à vérifier.');
   }
   if (r.status === 401 && onAuthFailure && !(await est401MotDePasse(path, r))) {
     onAuthFailure();
@@ -169,7 +169,7 @@ function echecReseau(e) {
   return {
     status: 0,
     network: true,
-    error: e?.message || 'Connexion impossible. Verifie ton reseau.',
+    error: e?.message || 'Connexion impossible. Réseau à vérifier.',
   };
 }
 

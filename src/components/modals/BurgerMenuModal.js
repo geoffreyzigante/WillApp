@@ -278,7 +278,7 @@ export function BurgerMenuModal({
   const showOrgaRoleAlert = () => {
     Alert.alert(
       'Rôle organisateur',
-      "Tu n'as pas encore le rôle organisateur. Pour l'obtenir, crée ton premier event — l'espace organisateur s'ouvre en chemin.",
+      "Le rôle organisateur n'est pas encore activé. Il s'obtient en créant un premier event — l'espace organisateur s'ouvre en chemin.",
       [
         { text: 'Quitter', style: 'cancel' },
         { text: 'Continuer', onPress: fire(() => onOpenOrgRole && onOpenOrgRole('create')) },

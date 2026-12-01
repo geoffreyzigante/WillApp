@@ -23,7 +23,7 @@ export function OrganizationModal({ visible, onClose, onPickRole }) {
             Organisation
           </Text>
           <Text style={{ fontFamily: 'Montserrat', color: C.textSoft, fontSize: 13, marginBottom: 20 }}>
-            Choisis ton espace
+            Choix de l'espace
           </Text>
 
           {/* Carte Espace organisateur */}
@@ -49,7 +49,7 @@ export function OrganizationModal({ visible, onClose, onPickRole }) {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: C.text, fontSize: 16, fontFamily: 'Montserrat-SemiBold' }}>Espace organisateur</Text>
-              <Text style={{ fontFamily: 'Montserrat', color: C.textSoft, fontSize: 12, marginTop: 2 }}>Crée et gère tes événements</Text>
+              <Text style={{ fontFamily: 'Montserrat', color: C.textSoft, fontSize: 12, marginTop: 2 }}>Création et gestion des événements</Text>
             </View>
             <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
               <Path d="m9 6 6 6-6 6" stroke={C.textSoft} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />

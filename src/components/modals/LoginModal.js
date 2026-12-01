@@ -148,7 +148,7 @@ export function LoginModal({ visible, role, events, onClose, onSuccess }) {
 
   const doLogin = async (pwdOverride) => {
     const pwd = (pwdOverride ?? password).trim();
-    if (!code) return Alert.alert('Event requis', role === 'photographer' ? 'Choisis ton event.' : 'Entre le code.');
+    if (!code) return Alert.alert('Event requis', role === 'photographer' ? 'Choisis ton event.' : "Le code de l'event est nécessaire.");
     if (!pwd) {
       if (role === 'photographer') setPinError('Code PIN requis');
       else Alert.alert('Mot de passe requis');
@@ -199,7 +199,7 @@ export function LoginModal({ visible, role, events, onClose, onSuccess }) {
 
   const requestReset = async () => {
     const slug = code.trim().toLowerCase();
-    if (!slug) return Alert.alert('Code requis', 'Saisis le code de ton event avant de demander un reset.');
+    if (!slug) return Alert.alert('Code requis', "Le code de l'event est nécessaire avant de demander un reset.");
     setResetBusy(true);
     try {
       const r = await fetch(`${API_URL}/auth/request-org-reset`, {
@@ -214,7 +214,7 @@ export function LoginModal({ visible, role, events, onClose, onSuccess }) {
       }
       setResetMode('reset-verify');
     } catch (e) {
-      Alert.alert('Hors ligne', 'Vérifie ta connexion et réessaie.');
+      Alert.alert('Hors ligne', 'Connexion internet indisponible. Nouvel essai dans un instant.');
     } finally {
       setResetBusy(false);
     }
@@ -239,9 +239,9 @@ export function LoginModal({ visible, role, events, onClose, onSuccess }) {
       setPassword(resetNewPassword);
       setResetMode('login');
       setResetCode(''); setResetNewPassword('');
-      Alert.alert('Mot de passe réinitialisé', 'Tu peux maintenant te connecter avec ton nouveau mot de passe.');
+      Alert.alert('Mot de passe réinitialisé', 'La connexion est possible avec le nouveau mot de passe.');
     } catch (e) {
-      Alert.alert('Hors ligne', 'Vérifie ta connexion et réessaie.');
+      Alert.alert('Hors ligne', 'Connexion internet indisponible. Nouvel essai dans un instant.');
     } finally {
       setResetBusy(false);
     }
@@ -274,7 +274,7 @@ export function LoginModal({ visible, role, events, onClose, onSuccess }) {
             {role === 'organizer' ? 'Espace organisateur' : 'Espace photographe'}
           </Text>
           <Text style={{ fontFamily: 'Montserrat', color: 'rgba(255,255,255,0.75)', fontSize: 13, textAlign: 'center' }}>
-            {role === 'photographer' ? 'Sélectionne ton event et entre ton code PIN' : 'Connecte-toi à ton event'}
+            {role === 'photographer' ? 'Sélectionne ton event et entre ton code PIN' : 'Connexion à un event'}
           </Text>
         </GrainViolet>
 
@@ -348,7 +348,7 @@ export function LoginModal({ visible, role, events, onClose, onSuccess }) {
                                 setCodeError('Aucun event actif avec ce code.');
                               }
                             })
-                            .catch(() => setCodeError('Connexion impossible. Vérifie ton réseau.'))
+                            .catch(() => setCodeError('Connexion impossible. Réseau à vérifier.'))
                             .finally(() => setCodeLoading(false)); }}
                         style={{ fontFamily: 'Montserrat',
                           flex: 1,
@@ -379,7 +379,7 @@ export function LoginModal({ visible, role, events, onClose, onSuccess }) {
                                 setCodeError('Aucun event actif avec ce code.');
                               }
                             })
-                            .catch(() => setCodeError('Connexion impossible. Vérifie ton réseau.'))
+                            .catch(() => setCodeError('Connexion impossible. Réseau à vérifier.'))
                             .finally(() => setCodeLoading(false));
                         }}
                         style={{
@@ -496,7 +496,7 @@ export function LoginModal({ visible, role, events, onClose, onSuccess }) {
             ) : resetMode !== 'login' ? (
               <>
                 <Text style={{ color: C.text, fontSize: 14, fontFamily: 'Montserrat-SemiBold', marginBottom: 6 }}>
-                  {resetMode === 'reset-request' ? 'Réinitialiser ton mot de passe' : 'Vérifier le code reçu'}
+                  {resetMode === 'reset-request' ? 'Réinitialiser le mot de passe' : 'Vérifier le code reçu'}
                 </Text>
                 <Text style={{ fontFamily: 'Montserrat', color: C.textSoft, fontSize: 12, marginBottom: 14 }}>
                   {resetMode === 'reset-request'
