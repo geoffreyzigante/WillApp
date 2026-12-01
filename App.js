@@ -249,6 +249,7 @@ import { PIN_REGEX, isValidPin, generateRandomPin } from './src/utils/pin';
 import { useLongueurPinAPoser } from './src/utils/usePinLength';
 import {
   V, Bloc, Ligne, LigneEpreuve, Champ, ChampBouton, TitreSection, Pied, AjouterEpreuve, cadreChamp,
+  FicheApercu, BlocEpreuve, PlusTard,
 } from './src/components/formLignes';
 import { Haptics } from './src/services/haptics';
 import { PhotoCell, PhotoGrid, PhotoGridItem } from './src/components/PhotoGrid';
@@ -6179,6 +6180,8 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
   // `${label} ${km} km`. Mode Nom (label_only=true) : label libre,
   // affichage = label seul (sans km).
   const [distances, setDistances] = useState([]);
+  // Contact, description, photo : replies sous « Plus tard si tu veux ».
+  const [tardOuvert, setTardOuvert] = useState(false);
   const [timePickerIdx, setTimePickerIdx] = useState(null);
   const [coverImage, setCoverImage] = useState(null); // URL distante après upload
   const [pendingCoverLocal, setPendingCoverLocal] = useState(null); // URI locale pendant la création (pas encore d'event)
@@ -6383,7 +6386,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
         // la session arrive de manière asynchrone après l'ouverture du modal, un
         // second useEffect ci-dessous (deps [visible, isEdit, organizerSession])
         // re-tire l'email tant que l'utilisateur n'a rien saisi.
-        setWebsite(''); setContact(organizerSession?.profile?.email || ''); setContactAdmin(organizerSession?.profile?.email || ''); setPhone(''); setEstimatedParticipants(''); setMessage(''); setDistances([]);
+        setWebsite(''); setContact(organizerSession?.profile?.email || ''); setContactAdmin(organizerSession?.profile?.email || ''); setPhone(''); setEstimatedParticipants(''); setMessage(''); setDistances([{ type: '', label: '', label_only: false, km: '', time: '', elevation: '' }]); setTardOuvert(false);
         setCoverImage(null); setPendingCoverLocal(null);
       }
     }
@@ -6450,11 +6453,32 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
     return () => { cancelled = true; ctl.abort(); clearTimeout(timeoutId); };
   }, [postalCode]);
 
-  const addDistance = () => setDistances(d => [...d, { label: eventType || '', label_only: false, km: '', time: '', elevation: '' }]);
+  // Chaque epreuve porte son type (1er dec.). Une nouvelle epreuve reprend
+  // celui de la precedente : « Trail 10 km, Trail 21 km » est le cas courant.
+  const addDistance = () => setDistances(d => {
+    const prec = d.length ? d[d.length - 1].type : '';
+    return [...d, { type: prec && prec !== 'autre' ? prec : '', label: '', label_only: false, km: '', time: '', elevation: '' }];
+  });
+  // Le type de l event est celui de la premiere epreuve : il donne sa couleur
+  // a la fiche et sert aux filtres de la liste publique.
+  useEffect(() => {
+    if (isEdit) return;
+    const t = distances[0]?.type || '';
+    if (t !== eventType) setEventType(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [distances, isEdit]);
+  const titreEpreuve = (d) => {
+    const km = String(d.km || '').trim();
+    const nom = String(d.label || '').trim();
+    if (d.type === 'autre' && nom) return nom;
+    return [d.type ? displayEventType(d.type) : '', km ? `${km} km` : ''].join(' ').trim();
+  };
   const typePrecedentRef = useRef(eventType);
   useEffect(() => {
     const avant = typePrecedentRef.current;
     typePrecedentRef.current = eventType;
+    // En creation, le libelle d une epreuve vient de son propre type.
+    if (!isEdit) return;
     if (!eventType || avant === eventType) return;
     setDistances(d => d.map(it => (
       it.label_only || (it.label && it.label !== avant) ? it : { ...it, label: eventType }
@@ -6532,7 +6556,9 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
   // Distances optionnelles : un event peut être créé sans aucune course (event
   // type "course non chronométrée", marche libre, etc.). Si l'orga ajoute des
   // courses, chacune doit avoir un km > 0 pour rester cohérente.
-  const distancesOk = distances.length === 0 || distances.every(d => parseFloat(d.km) > 0);
+  // En creation, une epreuve sans distance n est pas envoyee (comme sur le
+  // site) : elle ne bloque pas, elle manque seulement a la validation.
+  const distancesOk = !isEdit || distances.length === 0 || distances.every(d => parseFloat(d.km) > 0);
   const step1Ok = !!name?.trim() && !!eventType && dateOk;
   const step2Ok = locationOk && distancesOk;
   // Step 3 : contact admin valide ET au moins un contact public (email valide,
@@ -6685,9 +6711,13 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
         distances: distances
           .filter(d => d.km)
           .map(d => {
+            // Creation : le type de l epreuve sert de libelle (« Trail 21 km »).
+            // « Autre » avec un nom => ce nom, affiche seul.
+            const nomLibre = (d.label || '').trim().slice(0, 40);
+            const libre = d.type === 'autre' && !!nomLibre;
             const out = {
-              label: (d.label || '').trim().slice(0, 40),
-              label_only: !!d.label_only,
+              label: isEdit ? nomLibre : (libre ? nomLibre : (d.type ? displayEventType(d.type) : '')),
+              label_only: isEdit ? !!d.label_only : libre,
               km: parseFloat(d.km) || 0,
               time: d.time || '',
               elevation: d.elevation || '',
@@ -6840,6 +6870,9 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
     const t = formatDateForForm(isoJourLocal(eventDate), eventDateEnd ? isoJourLocal(eventDateEnd) : null).toLowerCase();
     return t.charAt(0).toUpperCase() + t.slice(1);
   })();
+  // Une erreur dans le bloc replie « Plus tard » l ouvre : sinon le bouton
+  // ne ferait rien de visible.
+  const tardForce = (showErr[3] && ((!!contactAdmin?.trim() && !emailAdminFormat) || (!!contact?.trim() && !emailPublicFormat))) || (showErr[4] && !isValidPin(password, pinLen));
   const erreurLieu = !showErr[2] ? ''
     : !/^\d{5}$/.test(postalCode) ? 'Code postal : 5 chiffres requis'
     : !city?.trim() ? 'Ville requise' : '';
@@ -6899,7 +6932,19 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   manque se complete plus tard et decide seulement si l event
                   part en validation maintenant ou apres. */}
               <View style={{ paddingHorizontal: 16, paddingTop: 22 }}>
-              <TitreSection premier>L'event</TitreSection>
+              <FicheApercu
+                nom={name?.trim()}
+                date={dateTbd ? 'DATE À VENIR' : (dateAffichee ? dateAffichee.toUpperCase() : '')}
+                ville={city?.trim() ? `${city.trim()}${/^\d{5}$/.test(postalCode) ? ` (${postalCode.slice(0, 2)})` : ''}` : ''}
+                typeLibelle={eventType ? displayEventType(eventType) : ''}
+                teinte={eventType ? colorForType(eventType) : null}
+                // Une epreuve n entre au programme qu avec sa distance (ou son nom libre).
+                epreuves={distances.filter((d) => String(d.km || '').trim() || (d.type === 'autre' && String(d.label || '').trim())).map((d) => ({
+                  titre: titreEpreuve(d),
+                  detail: [d.time, d.elevation ? `D+ ${d.elevation} m` : ''].filter(Boolean).join(' · '),
+                })).filter((e) => e.titre)}
+              />
+              <TitreSection>L'event</TitreSection>
               <Bloc>
                 <Ligne seule erreur={showErr[1] && !name?.trim() ? 'Donne un nom à ton event' : ''}>
                   <Champ
@@ -6913,33 +6958,6 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                     manque={showErr[1] && !name?.trim()}
                     style={{ height: 44, fontSize: 16, fontFamily: 'Montserrat-SemiBold' }}
                   />
-                </Ligne>
-                <Ligne
-                  libelle="Type"
-                  libelleDessus
-                  erreur={showErr[1] && !eventType ? 'Sélectionne un type' : ''}
-                  style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}
-                >
-                  {types.map((t) => {
-                    const actif = eventType === t;
-                    return (
-                      <TouchableOpacity
-                        key={t}
-                        onPress={() => setEventType(t)}
-                        activeOpacity={0.85}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: actif }}
-                        style={{
-                          backgroundColor: actif ? colorForType(t) : V.champ,
-                          borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14,
-                        }}
-                      >
-                        <Text style={{ fontSize: 13, fontFamily: actif ? 'Montserrat-SemiBold' : 'Montserrat', color: actif ? '#fff' : V.texte }}>
-                          {displayEventType(t)}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
                 </Ligne>
                 <Ligne
                   libelle="Date"
@@ -7028,42 +7046,36 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                     </View>
                   </Ligne>
                 ) : null}
-                <Ligne libelle="Participants">
-                  <Champ
-                    value={estimatedParticipants}
-                    onChangeText={(v) => setEstimatedParticipants(v.replace(/\D/g, '').slice(0, 6))}
-                    keyboardType="number-pad"
-                    placeholder="500"
-                    accessibilityLabel="Participants estimés"
-                  />
-                </Ligne>
               </Bloc>
 
               <TitreSection>Épreuves</TitreSection>
+              {distances.map((d, idx) => (
+                <BlocEpreuve
+                  key={idx}
+                  titre={titreEpreuve(d)}
+                  type={d.type || ''}
+                  types={types}
+                  libelleType={displayEventType}
+                  onType={(t) => updateDistance(idx, 'type', t)}
+                  erreur={showErr[1] && idx === 0 && !d.type ? 'Choisis le type de ta première épreuve' : ''}
+                  nom={d.label || ''}
+                  onNom={(v) => updateDistance(idx, 'label', v.slice(0, 40))}
+                  km={String(d.km || '')}
+                  onKm={(v) => updateDistance(idx, 'km', v.replace(',', '.').replace(/[^\d.]/g, ''))}
+                  time={d.time}
+                  onHeure={() => { Keyboard.dismiss(); setTimePickerIdx(idx); }}
+                  elevation={String(d.elevation || '')}
+                  onElevation={(v) => updateDistance(idx, 'elevation', v.replace(/\D/g, '').slice(0, 5))}
+                  onRetirer={() => removeDistance(idx)}
+                />
+              ))}
               <Bloc>
-                {distances.map((d, idx) => {
-                  const kmManque = showErr[2] && !(parseFloat(d.km) > 0);
-                  return (
-                    <LigneEpreuve
-                      key={idx}
-                      erreur={kmManque ? 'Indique la distance de cette épreuve' : ''}
-                      kmManque={kmManque}
-                      label={d.label}
-                      km={String(d.km || '')}
-                      time={d.time}
-                      elevation={String(d.elevation || '')}
-                      placeholderNom={eventType ? displayEventType(eventType) : 'Nom'}
-                      onLabel={(v) => updateDistance(idx, 'label', v.slice(0, 40))}
-                      onKm={(v) => updateDistance(idx, 'km', v.replace(',', '.').replace(/[^\d.]/g, ''))}
-                      onElevation={(v) => updateDistance(idx, 'elevation', v.replace(/\D/g, '').slice(0, 5))}
-                      onHeure={() => { Keyboard.dismiss(); setTimePickerIdx(idx); }}
-                      onRetirer={() => removeDistance(idx)}
-                    />
-                  );
-                })}
                 <AjouterEpreuve onPress={addDistance} />
               </Bloc>
 
+              <PlusTard ouvert={tardOuvert || tardForce} onPress={() => setTardOuvert(v => !v)} />
+              {(tardOuvert || tardForce) ? (
+              <>
               <TitreSection>Contact</TitreSection>
               <Bloc>
                 <Ligne
@@ -7116,6 +7128,15 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
 
               <TitreSection>Page de l'event</TitreSection>
               <Bloc>
+                <Ligne libelle="Participants">
+                  <Champ
+                    value={estimatedParticipants}
+                    onChangeText={(v) => setEstimatedParticipants(v.replace(/\D/g, '').slice(0, 6))}
+                    keyboardType="number-pad"
+                    placeholder="500"
+                    accessibilityLabel="Participants estimés"
+                  />
+                </Ligne>
                 <Ligne libelle="Adresse">
                   <Champ value={address} onChangeText={setAddress} placeholder="Lieu de départ" accessibilityLabel="Adresse de départ" autoCapitalize="sentences" />
                 </Ligne>
@@ -7177,6 +7198,8 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   </Ligne>
                 ) : null}
               </Bloc>
+              </>
+              ) : null}
 
               {/* Le compte arrive apres l event, et seulement si l orga
                   coche : meme ordre que sur le site. */}

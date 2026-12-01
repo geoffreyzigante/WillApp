@@ -294,3 +294,136 @@ export function AjouterEpreuve({ onPress, coinHaut, coinBas }) {
     </TouchableOpacity>
   );
 }
+
+// ── Lancer mon event (1er dec.) ───────────────────────────────────────────
+// Jumeaux du site (lem-fiche, lem-ep-*, lem-plustard dans
+// will-launch-event-modal.js) : memes blocs, memes mots.
+
+// La fiche telle que la verront les coureurs. Teinte neutre tant qu aucune
+// epreuve n a de type, puis la couleur du type de la premiere epreuve.
+export const TEINTE_ATTENTE = '#C7C7D2';
+export function FicheApercu({ nom, date, ville, typeLibelle, teinte, epreuves }) {
+  const neutre = !teinte;
+  const encre = neutre ? V.texte : '#fff';
+  const vide = { opacity: 0.7, textDecorationLine: 'underline', textDecorationStyle: 'dashed' };
+  return (
+    <View>
+      <Text style={{ fontFamily: 'Montserrat', fontSize: 12.5, lineHeight: lh(12.5, 17.5, 'Montserrat'), color: V.libelle, marginHorizontal: 4, marginBottom: 8 }}>
+        Ta fiche, en direct
+      </Text>
+      <View style={{ backgroundColor: teinte || TEINTE_ATTENTE, borderRadius: 18, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16 }}>
+        <Text style={[{ fontFamily: 'Montserrat-Bold', fontSize: 12, lineHeight: lh(12, 16, 'Montserrat'), letterSpacing: 1.4, color: encre, marginBottom: 8 }, !date && vide]}>
+          {date || "DATE DE L'EVENT"}
+        </Text>
+        <Text style={[{ fontFamily: 'AVEstiana', fontSize: 24, lineHeight: lh(24, 28, 'AVEstiana'), color: encre, marginBottom: 6 }, !nom && vide]}>
+          {nom || 'Nom de ton event'}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+          <Text style={[{ fontFamily: 'Montserrat', fontSize: 14, lineHeight: lh(14, 19, 'Montserrat'), color: encre }, !ville && vide]}>
+            {ville || 'Ville'}
+          </Text>
+          {typeLibelle ? (
+            <>
+              <Text style={{ fontFamily: 'Montserrat', fontSize: 14, color: encre, opacity: 0.6 }}>|</Text>
+              <Text style={{ fontFamily: 'Montserrat', fontSize: 14, lineHeight: lh(14, 19, 'Montserrat'), color: encre }}>{typeLibelle}</Text>
+            </>
+          ) : null}
+        </View>
+      </View>
+      {epreuves.length ? (
+        <View style={{ marginTop: 10 }}>
+          <Text style={{ fontFamily: 'Montserrat-Bold', fontSize: 14, lineHeight: lh(14, 19, 'Montserrat'), color: V.texte, marginHorizontal: 4 }}>
+            {`Programme · ${epreuves.length} épreuve${epreuves.length > 1 ? 's' : ''}`}
+          </Text>
+          {epreuves.map((e, i) => (
+            <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 6, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: V.ligne, borderRadius: 10, borderWidth: 1, borderColor: V.filet }}>
+              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: 'Montserrat-SemiBold', fontSize: 14, lineHeight: lh(14, 19, 'Montserrat'), color: V.texte }}>{e.titre}</Text>
+              {e.detail ? <Text numberOfLines={1} style={{ fontFamily: 'Montserrat', fontSize: 12.5, lineHeight: lh(12.5, 17.5, 'Montserrat'), color: V.libelle }}>{e.detail}</Text> : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// Une epreuve = un bloc : son titre calcule, son type en puces, puis des
+// lignes libellees (Nom si « Autre », Distance, Heure, D+).
+export function BlocEpreuve({
+  titre, type, types, libelleType, onType, erreur,
+  nom, onNom, km, onKm, time, onHeure, elevation, onElevation, onRetirer,
+}) {
+  return (
+    <View style={{ marginBottom: 8 }}>
+      <Bloc>
+        <Ligne seule erreur={erreur}>
+          <View style={{ paddingHorizontal: 6, paddingTop: 4, paddingBottom: 2 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
+              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: titre ? 'Montserrat-Bold' : 'Montserrat-SemiBold', fontSize: 15, lineHeight: lh(15, 20, 'Montserrat'), color: titre ? V.texte : V.libelle }}>
+                {titre || 'Nouvelle épreuve'}
+              </Text>
+              <TouchableOpacity onPress={onRetirer} hitSlop={10} accessibilityRole="button" accessibilityLabel="Retirer cette épreuve">
+                <Text style={{ fontFamily: 'Montserrat', fontSize: 12, lineHeight: lh(12, 16, 'Montserrat'), color: V.libelle }}>Retirer ✕</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {types.map((t) => {
+                const actif = type === t;
+                return (
+                  <TouchableOpacity
+                    key={t}
+                    onPress={() => onType(t)}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: actif }}
+                    style={{ height: 30, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: actif ? C.orga : V.champ }}
+                  >
+                    <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 12.5, color: actif ? '#fff' : V.texte }}>{libelleType(t)}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        </Ligne>
+        {type === 'autre' ? (
+          <Ligne libelle="Nom">
+            <Champ value={nom} onChangeText={onNom} placeholder="Course des enfants" accessibilityLabel="Nom de l'épreuve" autoCapitalize="sentences" maxLength={40} />
+          </Ligne>
+        ) : null}
+        <Ligne libelle="Distance">
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
+            <Champ value={km} onChangeText={onKm} keyboardType="decimal-pad" placeholder="21" accessibilityLabel="Distance en km" style={{ flex: 1, paddingRight: 4 }} />
+            <Text style={{ fontFamily: 'Montserrat', fontSize: 15, color: V.texte, paddingRight: 6 }}>km</Text>
+          </View>
+        </Ligne>
+        <Ligne libelle="Heure">
+          <ChampBouton valeur={time} placeholder="Facultatif" onPress={onHeure} />
+        </Ligne>
+        <Ligne libelle="D+">
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
+            <Champ value={elevation} onChangeText={onElevation} keyboardType="number-pad" placeholder="Facultatif" accessibilityLabel="D+ en mètres" style={{ flex: 1, paddingRight: elevation ? 4 : 6 }} />
+            {elevation ? <Text style={{ fontFamily: 'Montserrat', fontSize: 15, color: V.texte, paddingRight: 6 }}>m</Text> : null}
+          </View>
+        </Ligne>
+      </Bloc>
+    </View>
+  );
+}
+
+// « Plus tard si tu veux » : contact, description, photo, replies par defaut.
+export function PlusTard({ ouvert, onPress }) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: ouvert }}
+      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 54, paddingHorizontal: 14, marginTop: 20, backgroundColor: V.ligne, borderRadius: T.rayon.bloc, borderWidth: 1, borderColor: V.filet }}
+    >
+      <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, color: V.texte }}>Plus tard si tu veux</Text>
+      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: 'Montserrat', fontSize: 12.5, color: V.libelle, textAlign: 'right' }}>
+        {`Description, contact, photo  ${ouvert ? '⌄' : '›'}`}
+      </Text>
+    </TouchableOpacity>
+  );
+}
