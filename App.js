@@ -8336,6 +8336,17 @@ function App() {
   // Action « ouvrir le selfie », marquee : si elle attendait une inscription
   // et que l inscription a deja pris le selfie, on ne la rejoue pas — elle
   // rouvrait une SelfieModal vide (audit coureur du 25/11).
+  // Ce qui doit s ouvrir une fois le menu REELLEMENT ferme (feuille du
+  // selfie, visionneuse, alertes de suppression). iOS ne presente rien tant
+  // que la Modal du menu se ferme encore : un delai fixe de 300 ms laissait
+  // la nouvelle feuille invisible et l app figee. BurgerMenuModal appelle
+  // onFermeComplet au bon moment ; si le menu n est pas ouvert, on enchaine.
+  const apresMenuRef = useRef(null);
+  const apresMenu = (suite) => {
+    if (!burgerMenu) { suite(); return; }
+    apresMenuRef.current = suite;
+    setProfileMenu(false); setOrganizerProfileMenu(false); setBurgerMenu(false);
+  };
   const ouvrirSelfieModal = useMemo(() => Object.assign(() => setSelfieModal(true), { estSelfie: true }), []);
 
   const requireAuth = useCallback((action) => {
@@ -10265,6 +10276,7 @@ function App() {
       ) : null}
 
       <BurgerMenuModal
+        onFermeComplet={() => { const suite = apresMenuRef.current; apresMenuRef.current = null; if (suite) suite(); }}
         visible={burgerMenu}
         onClose={() => { setBurgerMenu(false); setProfileMenu(false); setOrganizerProfileMenu(false); }}
         isAuthed={!!runnerSession}
@@ -10310,19 +10322,16 @@ function App() {
           onView={() => {
             // Le visionneuse et le selfie vivent HORS de la <Modal> du menu :
             // il faut donc refermer le menu, sinon iOS ne les presente pas.
-            setProfileMenu(false); setBurgerMenu(false);
-            setTimeout(() => { setSelfieViewerFrom('account'); setSelfieViewer(true); }, 300);
+            apresMenu(() => { setSelfieViewerFrom('account'); setSelfieViewer(true); });
           }}
           onRetake={() => {
-            setProfileMenu(false); setBurgerMenu(false);
-            setTimeout(() => requireAuth(ouvrirSelfieModal), 300);
+            apresMenu(() => requireAuth(ouvrirSelfieModal));
           }}
           onDelete={() => {
             // Audit modal-stacking iOS : Alert.alert (dans deleteSelfie) ne saffiche
             // pas si ProfileMenuModal est encore en train de se fermer. Pattern
             // identique a onView et onRetake L13123-L13130.
-            setProfileMenu(false); setBurgerMenu(false);
-            setTimeout(() => deleteSelfie(), 300);
+            apresMenu(() => deleteSelfie());
           }}
           runnerSession={runnerSession}
           runnerApiFetch={runnerApiFetch}
@@ -10330,8 +10339,8 @@ function App() {
           onUpdateProfile={updateRunnerProfile}
           // Meme delai que onDelete : l Alert de confirmation ne s affiche pas
           // si le menu est encore en train de se fermer (audit du 25/11).
-          onDeleteAccount={() => { setProfileMenu(false); setBurgerMenu(false); setTimeout(() => deleteRunnerAccount(), 300); }}
-          onDeleteFaceData={() => { setProfileMenu(false); setBurgerMenu(false); setTimeout(() => deleteFaceData(), 300); }}
+          onDeleteAccount={() => apresMenu(() => deleteRunnerAccount())}
+          onDeleteFaceData={() => apresMenu(() => deleteFaceData())}
           uploadState={selfieUploadState}
           onRetryUpload={retrySelfieUpload}
           onActiverNotifs={async () => {
@@ -10366,7 +10375,7 @@ function App() {
           compteUnifie={compteUnifie}
           onLogout={logoutOrganizer}
           onUpdate={updateOrganizerProfile}
-          onDeleteAccount={() => { setOrganizerProfileMenu(false); setBurgerMenu(false); setTimeout(() => deleteOrganizerAccount(), 300); }}
+          onDeleteAccount={() => apresMenu(() => deleteOrganizerAccount())}
         />
       </BurgerMenuModal>
 

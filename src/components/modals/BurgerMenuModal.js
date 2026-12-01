@@ -11,7 +11,7 @@
 // suivante (modal stacking iOS, cf feedback_rn_modal_stacking).
 
 import Constants from 'expo-constants';
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { GrainViolet } from '../GrainViolet';
 import { Modal, View, Text, TouchableOpacity, ScrollView, StyleSheet, Animated, Dimensions, Platform, Alert, StatusBar } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -127,6 +127,9 @@ export function BurgerMenuModal({
   // Tiroirs qui se posent par-dessus le menu (voir App.js) : ils sont montes
   // ICI, dans la meme <Modal>, sinon iOS ne les affiche pas.
   children,
+  // Appele une fois le menu reellement ferme : App.js y enchaine ce qui doit
+  // s ouvrir ensuite (feuille du selfie, alerte de suppression…).
+  onFermeComplet,
 }) {
   // Moitie sortante de la transition : les lignes reculent de 16 px et
   // s effacent completement pendant que la carte compte arrive. Au retour
@@ -200,6 +203,40 @@ export function BurgerMenuModal({
     });
   }, [visible, monte, slideX, backdropOpacity]);
 
+  // ── Ce qui doit s ouvrir APRES le menu ──────────────────────────────────
+  // iOS refuse de presenter une <Modal> tant que celle du menu n a pas fini
+  // de se fermer : la nouvelle reste invisible et capte tous les touchers,
+  // l app parait figee (constate le 1er dec. sur Compte > Selfie > Remplacer).
+  // Un delai fixe (300 ms) ne suffisait plus depuis que le menu joue son
+  // animation de sortie avant de se demonter. On attend donc le vrai signal :
+  // onDismiss sur iOS, la fin du demontage ailleurs, et un filet de securite
+  // si ni l un ni l autre n arrive.
+  const suiteRef = useRef(null);
+  const enFermetureRef = useRef(false);
+  const filetRef = useRef(null);
+  const signalerFerme = useCallback(() => {
+    if (!enFermetureRef.current) return;
+    enFermetureRef.current = false;
+    if (filetRef.current) { clearTimeout(filetRef.current); filetRef.current = null; }
+    const suite = suiteRef.current;
+    suiteRef.current = null;
+    if (typeof suite === 'function') suite();
+    if (typeof onFermeComplet === 'function') onFermeComplet();
+  }, [onFermeComplet]);
+  useEffect(() => {
+    if (visible) { enFermetureRef.current = false; return undefined; }
+    if (!monte) return undefined;
+    enFermetureRef.current = true;
+    filetRef.current = setTimeout(signalerFerme, 900);
+    return () => { if (filetRef.current) { clearTimeout(filetRef.current); filetRef.current = null; } };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+  useEffect(() => {
+    // Hors iOS, <Modal> n a pas d onDismiss : le demontage fait foi.
+    if (!monte && Platform.OS !== 'ios') { const t = setTimeout(signalerFerme, 60); return () => clearTimeout(t); }
+    return undefined;
+  }, [monte, signalerFerme]);
+
   // Prefetch du selfie des qu il est connu (au mount ou au changement de
   // selfieUri). Quand l user ouvre le drawer, l image est deja warm en cache
   // disk -> rendu instant au lieu du fetch reseau perceptible.
@@ -223,7 +260,9 @@ export function BurgerMenuModal({
     // menu se ferme encore (~220 ms d animation) : le contenu se posait
     // alors PAR-DESSUS le menu, sans fond (Audit UI-04, meme pattern que
     // les setTimeout 300 ms de App.js).
-    setTimeout(cb, 300);
+    // 1er dec. : plus de delai fixe, la suite part quand le menu est
+    // reellement ferme (cf signalerFerme).
+    suiteRef.current = cb;
   };
 
   // Destinations qui se posent PAR-DESSUS le menu (les tiroirs "Mon compte")
@@ -246,7 +285,7 @@ export function BurgerMenuModal({
   };
 
   return (
-    <Modal visible={monte} transparent animationType="none" onRequestClose={onClose}>
+    <Modal visible={monte} transparent animationType="none" onRequestClose={onClose} onDismiss={signalerFerme}>
       {/* Heure et batterie posees sur l entete violet : en clair tant que le
           menu est ouvert, en sombre des qu il se ferme. */}
       {visible && <StatusBar barStyle="light-content" animated />}
