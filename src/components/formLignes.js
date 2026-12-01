@@ -23,7 +23,6 @@ import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { s } from '../constants/styles';
 import { ActivityIndicator } from 'react-native';
-import { GrainViolet } from './GrainViolet';
 
 // Valeurs de la maquette (evf-* dans dashboard/src/design/styles.css).
 export const V = {
@@ -468,7 +467,8 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
   const paleTouche = { opacity: 0.75 };
   const touche = { alignSelf: 'flex-start', height: 30, justifyContent: 'center', paddingHorizontal: 10, marginLeft: -10, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.16)' };
   return (
-    <GrainViolet color={fond} style={{ paddingHorizontal: 18, paddingTop: haut, paddingBottom: 46 }}>
+    // Aplat, sans grain : comme les cartes de « Mes events ».
+    <View style={{ backgroundColor: fond, overflow: 'hidden', paddingHorizontal: 18, paddingTop: haut, paddingBottom: 46 }}>
       {cover ? (
         <>
           <ExpoImage source={{ uri: cover }} style={{ position: 'absolute', top: 0, bottom: 0, left: '45%', right: 0 }} contentFit="cover" transition={200} />
@@ -555,7 +555,7 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
           </Text>
         </View>
       ) : null}
-    </GrainViolet>
+    </View>
   );
 }
 
