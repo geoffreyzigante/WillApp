@@ -26,7 +26,6 @@ import { C, colorForType } from '../constants/colors';
 import { s } from '../constants/styles';
 import { API_URL } from '../constants/api';
 import { formatDateLong, formatDateLongMinuscule, cityLabel, displayEventType, isUpcoming, typesDeLEvent } from '../utils/format';
-import { TypesLigne } from '../components/PillsTypes';
 import { extractBurstTs, extractIdx } from '../utils/photo';
 import { selfieDotColor } from '../utils/styleHelpers';
 import { Haptics } from '../services/haptics';
@@ -588,10 +587,9 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                 ) : null}
                 {event.event_type ? (
                   <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-Medium', flexShrink: 1 }} numberOfLines={1}>
-                    {typesDeLEvent(event)[0] || displayEventType(event.event_type)}
+                    {typesDeLEvent(event).join(' & ') || displayEventType(event.event_type)}
                   </Text>
                 ) : null}
-                <TypesLigne types={typesDeLEvent(event).slice(1)} hauteur={14} marge={12} styleTexte={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-Medium' }} />
               </View>
             ) : null}
             {(mapQuery || event.website) ? (
