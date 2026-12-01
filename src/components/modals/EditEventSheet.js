@@ -38,7 +38,7 @@ import {
   V, Bloc, Ligne, LigneEpreuve, Champ, ChampBouton, TitreSection, Pied, AjouterEpreuve,
 } from '../formLignes';
 import { BoutonRetour } from '../BoutonRetour';
-import { CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, useSuggestionsVille, PastillesVilles, Nuancier } from '../formLignes';
+import { CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, useSuggestionsVille, PastillesVilles, Nuancier, IconePhoto } from '../formLignes';
 
 // ── Lecture / ecriture, memes regles que le web ─────────────────────────
 // "Louviers (27400)" -> { ville, cp }
@@ -541,7 +541,12 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
     valider.distances(suivantes);
     // Le type de l event suit celui de la premiere epreuve : il donne sa
     // couleur a la carte et sert aux filtres de la liste publique.
-    if (i === 0 && t !== type) { setType(t); enregistrer({ event_type: t }); }
+    // La couleur au choix ne vaut que pour « Autre » : ailleurs, le type decide.
+    if (i === 0 && t !== type) {
+      setType(t);
+      if (t !== 'autre' && couleur) { setCouleur(''); enregistrer({ event_type: t, color: '' }); }
+      else enregistrer({ event_type: t });
+    }
   };
   const ajouterCourse = () => {
     const k = nouvelleCle();
@@ -593,7 +598,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
             ville={ville.trim() ? `${ville.trim()}${/^\d{5}$/.test(cp) ? ` (${cp.slice(0, 2)})` : ''}` : ''}
             typeLibelle={type ? displayEventType(type) : ''}
             types={[...new Set([type, ...courses.map(typeDe)].filter(t => t && t !== 'autre').map(t => displayEventType(t)))]}
-            teinte={couleur || (type ? colorForType(type) : null)}
+            teinte={(type === 'autre' && couleur) || (type ? colorForType(type) : null)}
             cover={cover || null}
             onFermer={fermer}
             note={etatTexte}
@@ -724,13 +729,16 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
               <ExpoImage source={{ uri: cover }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: 0.35 }} contentFit="cover" />
             ) : null}
             {coverBusy ? <ActivityIndicator size="small" color={C.orga} /> : (
-              <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: V.texte }}>
-                {cover ? 'Changer la photo de couverture' : '+ Photo de couverture'}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <IconePhoto />
+                <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: V.texte }}>
+                  {cover ? 'Changer la photo de couverture' : '+ Photo de couverture'}
+                </Text>
+              </View>
             )}
           </TouchableOpacity>
           {manquants.has('cover_image') ? <AideFeuille erreur>La photo de couverture est demandée pour la validation.</AideFeuille> : null}
-          <Nuancier valeur={couleur} onChange={(c) => { setCouleur(c); enregistrer({ color: c }); }} />
+          {type === 'autre' ? <Nuancier valeur={couleur} onChange={(c) => { setCouleur(c); enregistrer({ color: c }); }} /> : null}
 
           <TitreFeuille>Épreuves</TitreFeuille>
           {manquants.has('distances') ? <AideFeuille erreur>Ajoutez au moins une épreuve avec sa distance.</AideFeuille> : null}

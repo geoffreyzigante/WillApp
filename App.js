@@ -251,7 +251,7 @@ import {
   V, Bloc, Ligne, LigneEpreuve, Champ, ChampBouton, TitreSection, Pied, AjouterEpreuve, cadreChamp,
   FicheApercu, BlocEpreuve, PlusTard,
   CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, BoutonWill,
-  useSuggestionsVille, PastillesVilles, Nuancier,
+  useSuggestionsVille, PastillesVilles, Nuancier, IconePhoto,
 } from './src/components/formLignes';
 import { Haptics } from './src/services/haptics';
 import { PhotoCell, PhotoGrid, PhotoGridItem } from './src/components/PhotoGrid';
@@ -6718,7 +6718,8 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
         address: address.trim(),
         listed,
         event_type: eventType,
-        color: eventColor,
+        // La couleur au choix ne vaut que pour « Autre ».
+        color: eventType === 'autre' ? eventColor : '',
         website,
         estimated_participants: estimatedParticipants ? Number(estimatedParticipants) : null,
         message: message.trim(),
@@ -6922,7 +6923,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
             ville={city?.trim() ? `${city.trim()}${/^\d{5}$/.test(postalCode) ? ` (${postalCode.slice(0, 2)})` : ''}` : ''}
             typeLibelle={eventType ? displayEventType(eventType) : ''}
             types={[...new Set(distances.map(d => d.type).filter(t => t && t !== 'autre').map(t => displayEventType(t)))]}
-            teinte={eventColor || (eventType ? colorForType(eventType) : null)}
+            teinte={(eventType === 'autre' && eventColor) || (eventType ? colorForType(eventType) : null)}
             cover={apercuCover || null}
             faits={[!!name?.trim(), dateOk, !!city?.trim(), !!eventType]}
             onFermer={fermerAvecGarde}
@@ -7026,12 +7027,15 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   <ExpoImage source={{ uri: apercuCover }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: 0.35 }} contentFit="cover" />
                 ) : null}
                 {coverBusy ? <ActivityIndicator size="small" color={C.orga} /> : (
-                  <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: V.texte }}>
-                    {apercuCover ? 'Changer la photo de couverture' : '+ Photo de couverture'}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <IconePhoto />
+                    <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: V.texte }}>
+                      {apercuCover ? 'Changer la photo de couverture' : '+ Photo de couverture'}
+                    </Text>
+                  </View>
                 )}
               </TouchableOpacity>
-              <Nuancier valeur={eventColor} onChange={setEventColor} />
+              {eventType === 'autre' ? <Nuancier valeur={eventColor} onChange={setEventColor} /> : null}
 
               <TitreFeuille>Épreuves</TitreFeuille>
               {distances.map((d, idx) => (
@@ -7106,7 +7110,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                       maxLength={pinLen}
                       erreur={pinManque ? `${pinLen} chiffres` : ''}
                       style={{ flex: 1 }}
-                      inputStyle={{ letterSpacing: 4 }}
+                      inputStyle={{ letterSpacing: 6, fontSize: 26, height: 34, fontFamily: 'Montserrat-Bold' }}
                     />
                     <TouchableOpacity
                       onPress={() => setPassword(generateRandomPin(pinLen))}

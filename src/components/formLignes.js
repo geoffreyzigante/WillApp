@@ -772,38 +772,41 @@ export function PastillesVilles({ items, onChoisir }) {
   );
 }
 
-// Nuancier Will : « Selon le type » + les neuf teintes de la charte ; l anneau
-// noir marque le choix. valeur '' = couleur du type.
+// Nuancier Will, version minimale : un libelle et neuf points sur une ligne,
+// sans case. Affiche seulement pour le type « Autre ». Retoucher le point
+// choisi le retire (valeur '' = couleur du type).
 export function Nuancier({ valeur, onChange }) {
   return (
-    <View style={[caseBase, { paddingBottom: 12 }]}>
-      <Text style={caseLibelle}>Couleur de la fiche</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingTop: 8 }}>
-        {['', ...COULEURS_EVENT].map((c) => {
-          const actif = (valeur || '') === c;
-          return (
-            <TouchableOpacity
-              key={c || 'auto'}
-              onPress={() => onChange(c)}
-              activeOpacity={0.8}
-              hitSlop={4}
-              accessibilityRole="button"
-              accessibilityLabel={c ? `Couleur ${c}` : 'Selon le type'}
-              accessibilityState={{ selected: actif }}
-              style={{ padding: 2, borderRadius: 999, borderWidth: 2, borderColor: actif ? V.texte : 'transparent' }}
-            >
-              {c ? (
-                <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: c }} />
-              ) : (
-                <View style={{ height: 30, paddingHorizontal: 13, borderRadius: 15, backgroundColor: '#fff', justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 12.5, color: V.texte }}>Selon le type</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 10 }}>
+      <Text style={[caseLibelle, { marginRight: 2 }]}>Couleur</Text>
+      {COULEURS_EVENT.map((c) => {
+        const actif = (valeur || '') === c;
+        return (
+          <TouchableOpacity
+            key={c}
+            onPress={() => onChange(actif ? '' : c)}
+            activeOpacity={0.8}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={`Couleur ${c}`}
+            accessibilityState={{ selected: actif }}
+            style={{ padding: 2, borderRadius: 999, borderWidth: 2, borderColor: actif ? V.texte : 'transparent' }}
+          >
+            <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: c }} />
+          </TouchableOpacity>
+        );
+      })}
     </View>
+  );
+}
+
+// Icone « image » du bouton photo de couverture.
+export function IconePhoto({ taille = 20, couleur = V.texte }) {
+  return (
+    <Svg width={taille} height={taille} viewBox="0 0 24 24" fill="none">
+      <Path d="M6 4.5h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3Z" stroke={couleur} strokeWidth={1.8} strokeLinejoin="round" />
+      <Path d="M8.5 11.6a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2ZM21 15.5l-4.6-4.6a1.5 1.5 0 0 0-2.1 0L6 19.2" stroke={couleur} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
   );
 }
 
