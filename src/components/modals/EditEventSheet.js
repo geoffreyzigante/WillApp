@@ -438,7 +438,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
-        Alert.alert('Accès aux photos refusé', 'Active l\'accès à tes photos dans les réglages.', [{ text: 'Plus tard', style: 'cancel' }, { text: 'Ouvrir les réglages', onPress: () => Linking.openSettings() }]);
+        Alert.alert('Accès aux photos refusé', 'Activez l\'accès à vos photos dans les réglages.', [{ text: 'Plus tard', style: 'cancel' }, { text: 'Ouvrir les réglages', onPress: () => Linking.openSettings() }]);
         return;
       }
       const r = await ImagePicker.launchImageLibraryAsync({
@@ -676,41 +676,20 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
               ))}
             </View>
           ) : null}
-
-          <TitreFeuille>Épreuves</TitreFeuille>
-          {manquants.has('distances') ? <AideFeuille erreur>Ajoute au moins une épreuve avec sa distance.</AideFeuille> : null}
-          {courses.map((c, i) => (
-            <EpreuveLigne
-              key={c._k}
-              premiere={i === 0}
-              numero={i + 1}
-              ouverte={epOuverte === c._k}
-              onToggle={() => { Keyboard.dismiss(); setEpOuverte(o => (o === c._k ? null : c._k)); }}
-              titre={raceTitle(c)}
-              detail={[c.time ? `Départ ${String(c.time).replace(':', 'h')}` : '', c.elevation ? `D+ ${c.elevation} m` : ''].filter(Boolean).join(' · ')}
-              couleur={typeDe(c) ? colorForType(typeDe(c)) : null}
-              types={EVENT_TYPES}
-              type={typeDe(c)}
-              libelleType={displayEventType}
-              couleurType={colorForType}
-              onType={(t) => changerType(i, t)}
-              nom={typeDe(c) === 'autre' ? c.label : ''}
-              onNom={(v) => majCourse(i, { label: v.slice(0, 40), autre: true })}
-              km={c.km}
-              onKm={(v) => majCourse(i, 'km', v.replace(',', '.').replace(/[^\d.]/g, ''))}
-              time={c.time}
-              onHeure={() => { Keyboard.dismiss(); setPicker({ course: i }); }}
-              elevation={c.elevation}
-              onElevation={(v) => majCourse(i, 'elevation', v.replace(/\D/g, '').slice(0, 5))}
-              onRetirer={() => retirerCourse(i)}
-              onBlur={() => valider.distances()}
-            />
-          ))}
-          <TouchableOpacity onPress={ajouterCourse} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 }}>
-            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.primary }}>+ Ajouter une épreuve</Text>
-          </TouchableOpacity>
-
-          <TitreFeuille>Page de l'event</TitreFeuille>
+          <CaseTexte
+            libelle="Adresse du départ"
+            value={adresse}
+            onChangeText={setAdresse}
+            onBlur={valider.address}
+            placeholder="Facultatif"
+            autoCapitalize="sentences"
+            aide="Elle place la carte sur la page de l'event."
+          />
+          {adresse.trim() ? (
+            <TouchableOpacity onPress={ouvrirCarte} hitSlop={6} accessibilityRole="link" style={{ alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 4 }}>
+              <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.primary }}>Voir sur la carte ↗</Text>
+            </TouchableOpacity>
+          ) : null}
           <CaseTexte
             libelle="Participants, environ"
             value={participants}
@@ -749,24 +728,43 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
             )}
           </TouchableOpacity>
           {manquants.has('cover_image') ? <AideFeuille erreur>La photo de couverture est demandée pour la validation.</AideFeuille> : null}
-          <CaseTexte
-            libelle="Adresse du départ"
-            value={adresse}
-            onChangeText={setAdresse}
-            onBlur={valider.address}
-            placeholder="Facultatif"
-            autoCapitalize="sentences"
-            aide="Elle place la carte sur la page de l'event."
-          />
-          {adresse.trim() ? (
-            <TouchableOpacity onPress={ouvrirCarte} hitSlop={6} accessibilityRole="link" style={{ alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 4 }}>
-              <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.primary }}>Voir sur la carte ↗</Text>
-            </TouchableOpacity>
-          ) : null}
+
+          <TitreFeuille>Épreuves</TitreFeuille>
+          {manquants.has('distances') ? <AideFeuille erreur>Ajoutez au moins une épreuve avec sa distance.</AideFeuille> : null}
+          {courses.map((c, i) => (
+            <EpreuveLigne
+              key={c._k}
+              premiere={i === 0}
+              numero={i + 1}
+              ouverte={epOuverte === c._k}
+              onToggle={() => { Keyboard.dismiss(); setEpOuverte(o => (o === c._k ? null : c._k)); }}
+              titre={raceTitle(c)}
+              detail={[c.time ? `Départ ${String(c.time).replace(':', 'h')}` : '', c.elevation ? `D+ ${c.elevation} m` : ''].filter(Boolean).join(' · ')}
+              couleur={typeDe(c) ? colorForType(typeDe(c)) : null}
+              types={EVENT_TYPES}
+              type={typeDe(c)}
+              libelleType={displayEventType}
+              couleurType={colorForType}
+              onType={(t) => changerType(i, t)}
+              nom={typeDe(c) === 'autre' ? c.label : ''}
+              onNom={(v) => majCourse(i, { label: v.slice(0, 40), autre: true })}
+              km={c.km}
+              onKm={(v) => majCourse(i, 'km', v.replace(',', '.').replace(/[^\d.]/g, ''))}
+              time={c.time}
+              onHeure={() => { Keyboard.dismiss(); setPicker({ course: i }); }}
+              elevation={c.elevation}
+              onElevation={(v) => majCourse(i, 'elevation', v.replace(/\D/g, '').slice(0, 5))}
+              onRetirer={() => retirerCourse(i)}
+              onBlur={() => valider.distances()}
+            />
+          ))}
+          <TouchableOpacity onPress={ajouterCourse} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 }}>
+            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.primary }}>+ Ajouter une épreuve</Text>
+          </TouchableOpacity>
 
           <TitreFeuille>Contact public</TitreFeuille>
           <AideFeuille erreur={contactManque}>
-            {contactManque ? "Renseigne au moins un des trois : les coureurs le voient sur la page de l'event." : "Visible par les coureurs sur la page de l'event. Un seul suffit. Ton email privé reste dans ton compte."}
+            {contactManque ? "Renseignez au moins un des trois : les coureurs le voient sur la page de l'event." : "Visible par les coureurs sur la page de l'event. Un seul suffit. Votre email privé reste dans votre compte."}
           </AideFeuille>
           <CaseTexte
             libelle="Email"

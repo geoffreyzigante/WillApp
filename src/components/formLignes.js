@@ -319,7 +319,7 @@ export function FicheApercu({ nom, date, ville, typeLibelle, teinte, cover, epre
   return (
     <View>
       <Text style={{ fontFamily: 'Montserrat', fontSize: 12.5, lineHeight: lh(12.5, 17.5, 'Montserrat'), color: V.libelle, marginHorizontal: 4, marginBottom: 8 }}>
-        Ta fiche, en direct
+        Votre fiche, en direct
       </Text>
       <View style={{ backgroundColor: fond, borderRadius: 18, overflow: 'hidden' }}>
         {cover ? (
@@ -340,7 +340,7 @@ export function FicheApercu({ nom, date, ville, typeLibelle, teinte, cover, epre
             {date || "DATE DE L'EVENT"}
           </Text>
           <Text numberOfLines={2} style={[s.eventName, { fontSize: 26, lineHeight: lh(26, 28), marginBottom: 4, color: encre }, !nom && vide]}>
-            {nom || 'Nom de ton event'}
+            {nom || 'Nom de votre event'}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text numberOfLines={1} style={[s.eventLocation, { marginTop: 0, color: encre, flexShrink: 1 }, !ville && vide]}>
@@ -435,7 +435,7 @@ export function BlocEpreuve({
   );
 }
 
-// « Plus tard si tu veux » : contact, description, photo, replies par defaut.
+// « Plus tard si vous voulez » : contact, description, photo, replies par defaut.
 export function PlusTard({ ouvert, onPress }) {
   return (
     <TouchableOpacity
@@ -445,7 +445,7 @@ export function PlusTard({ ouvert, onPress }) {
       accessibilityState={{ expanded: ouvert }}
       style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 54, paddingHorizontal: 14, marginTop: 20, backgroundColor: V.ligne, borderRadius: T.rayon.bloc, borderWidth: 1, borderColor: V.filet }}
     >
-      <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, color: V.texte }}>Plus tard si tu veux</Text>
+      <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, color: V.texte }}>Plus tard si vous voulez</Text>
       <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: 'Montserrat', fontSize: 12.5, color: V.libelle, textAlign: 'right' }}>
         {`Description, contact, photo  ${ouvert ? '⌄' : '›'}`}
       </Text>
@@ -520,7 +520,7 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
         <TextInput
           value={nom || ''}
           onChangeText={onNom}
-          placeholder="Nom de ton event"
+          placeholder="Nom de votre event"
           placeholderTextColor="rgba(255,255,255,0.5)"
           accessibilityLabel="Nom de l'event"
           autoCapitalize="sentences"
@@ -529,7 +529,7 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
           style={[s.eventName, { fontSize: 28, height: 36, paddingVertical: 0, marginBottom: 6 }]}
         />
       ) : (
-        <Text numberOfLines={2} style={[s.eventName, { fontSize: 28, lineHeight: lh(28, 30), marginBottom: 6 }, !nom && pale]}>{nom || 'Nom de ton event'}</Text>
+        <Text numberOfLines={2} style={[s.eventName, { fontSize: 28, lineHeight: lh(28, 30), marginBottom: 6 }, !nom && pale]}>{nom || 'Nom de votre event'}</Text>
       )}
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {onVille ? (

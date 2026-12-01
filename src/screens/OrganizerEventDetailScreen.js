@@ -205,8 +205,8 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
 
   const submitEvent = () => {
     Alert.alert(
-      'Tu es sûr ?',
-      'Une fois soumis, ton event sera revu par notre équipe et publié rapidement.',
+      'Vous êtes sûr ?',
+      'Une fois soumis, votre event sera revu par notre équipe et publié rapidement.',
       [
         { text: 'Annuler', style: 'cancel' },
         {
@@ -219,7 +219,7 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
                 const data = await r.json().catch(() => ({}));
                 throw new Error(data.error || 'Soumission impossible');
               }
-              Alert.alert('Envoyé', 'Ton event est en cours de validation, on revient vers toi sous 24h');
+              Alert.alert('Envoyé', 'Votre event est en cours de validation, on revient vers vous sous 24h');
               onRefresh?.();
               onClose?.();
             } catch (e) {
@@ -297,7 +297,7 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
           {isDraft ? (
             <View style={{ marginHorizontal: 16, marginTop: 16, backgroundColor: '#fff', borderRadius: 18, padding: 18 }}>
               <Text style={{ fontSize: 16, fontFamily: 'Montserrat-SemiBold', color: C.text }}>
-                Ton event est complet à {percent}%
+                Votre event est complet à {percent}%
               </Text>
               <View style={{ height: 8, borderRadius: 999, backgroundColor: '#E4E2E8', marginTop: 10, overflow: 'hidden' }}>
                 <View style={{ height: '100%', width: `${percent}%`, borderRadius: 999, backgroundColor: C.orga }} />
@@ -306,7 +306,7 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
               {missing.length > 0 ? (
                 <>
                   <Text style={{ fontFamily: 'Montserrat', fontSize: 13, color: 'rgba(26,20,38,0.6)', marginTop: 14, marginBottom: 8 }}>
-                    Il te manque encore :
+                    Il vous manque encore :
                   </Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                     {missing.map(f => (
@@ -323,7 +323,7 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
                 </>
               ) : (
                 <Text style={{ fontSize: 13, color: C.success, marginTop: 14, fontFamily: 'Montserrat-SemiBold' }}>
-                  Tout est prêt — tu peux soumettre ton event.
+                  Tout est prêt — vous pouvez soumettre votre event.
                 </Text>
               )}
 
@@ -379,7 +379,7 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
             <Text style={{ fontFamily: 'Montserrat', fontSize: 13, color: C.textSoft, marginTop: 2 }}>
               {/* Avant validation, le PIN est refuse par le serveur : le dire
                   ici evite un « introuvable » le jour J (audit du 25/11). */}
-              {isReady ? 'À transmettre à tes photographes le jour J' : 'Il marchera dès que ton event sera validé'}
+              {isReady ? 'À transmettre à vos photographes le jour J' : 'Il marchera dès que votre event sera validé'}
             </Text>
             <View style={{ marginTop: 14, alignItems: 'center' }}>
               {isKnownPin(photographerPwd) ? (
@@ -449,7 +449,7 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
             <TouchableOpacity activeOpacity={1} onPress={() => {}} style={{ backgroundColor: '#fff', borderRadius: 18, padding: 24 }}>
               <Text style={{ fontSize: 18, fontFamily: 'Montserrat-SemiBold', color: C.text, marginBottom: 4 }}>Code PIN photographe</Text>
               <Text style={{ fontFamily: 'Montserrat', fontSize: 13, color: C.textSoft, marginBottom: 22 }}>
-                {pinLen} chiffres à transmettre à tes photographes le jour J.
+                {pinLen} chiffres à transmettre à vos photographes le jour J.
               </Text>
               <PinInputRow value={pinSaisi} onChange={setPinSaisi} autoFocus length={pinLen} />
               <TouchableOpacity onPress={() => setPinSaisi(generateRandomPin(pinLen))} style={{ alignSelf: 'center', marginTop: 18, paddingVertical: 8 }}>
@@ -493,7 +493,7 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
             <Text style={{ fontFamily: 'Montserrat', fontSize: 13, color: C.textSoft, marginBottom: 14 }}>
               {supprConfirm?.paid ? 'Cet event est payé, et il ne sera pas remboursé. ' : ''}
               {supprConfirm?.hasPhotos ? 'Ses photos et la galerie des coureurs seront supprimées définitivement. ' : 'La suppression est définitive. '}
-              Pour confirmer, tape le nom de l'event :
+              Pour confirmer, tapez le nom de l'event :
             </Text>
             <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.text, marginBottom: 10 }}>
               {supprConfirm?.name}
@@ -551,7 +551,7 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
             <LigneIcone
               type="pin"
               titre="Code PIN photographe"
-              sous={isReady ? 'À transmettre à tes photographes' : 'Il marchera dès que ton event sera validé'}
+              sous={isReady ? 'À transmettre à vos photographes' : 'Il marchera dès que votre event sera validé'}
               enfants={<DroitePin pin={pinConnu ? photographerPwd : null} onModifier={ouvrirPin} onCopier={copyPin} />}
             />
             {afficheVisibilite ? (
@@ -602,16 +602,16 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
           {succes ? (
             <View style={{ marginHorizontal: 16, marginBottom: 14, borderRadius: 14, backgroundColor: succes.brouillon ? T.couleur.champFond : '#E7F8F0', paddingHorizontal: 16, paddingVertical: 14 }}>
               <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, color: succes.brouillon ? C.orga : '#047857' }}>
-                {succes.brouillon ? 'Ton event est créé' : 'Ton event est parti en validation'}
+                {succes.brouillon ? 'Votre event est créé' : 'Votre event est parti en validation'}
               </Text>
               <Text style={{ fontFamily: 'Montserrat', fontSize: 13, lineHeight: 19, color: 'rgba(26,20,38,0.65)', marginTop: 4 }}>
                 {succes.brouillon
-                  ? "Il est dans ton espace, personne ne le voit encore. Complète-le, puis envoie-le."
-                  : "L'équipe Will le vérifie sous 24 h. Tu recevras un email dès que c'est bon."}
+                  ? "Il est dans votre espace, personne ne le voit encore. Complétez-le, puis envoyez-le."
+                  : "L'équipe Will le vérifie sous 24 h. Vous recevrez un email dès que c'est bon."}
               </Text>
               {succes.coverFailed ? (
                 <Text style={{ fontFamily: 'Montserrat', fontSize: 12, lineHeight: 17, color: '#b45309', marginTop: 8 }}>
-                  L'image de couverture n'a pas pu être envoyée. Tu peux la recharger ci-dessous.
+                  L'image de couverture n'a pas pu être envoyée. Vous pouvez la recharger ci-dessous.
                 </Text>
               ) : null}
             </View>

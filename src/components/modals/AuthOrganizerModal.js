@@ -198,7 +198,7 @@ export function AuthOrganizerModal({ visible, onClose, onSuccess }) {
       onSuccess({ token: data.token, profile: data.profile });
       reset();
     } catch (e) {
-      setError('Connexion impossible. Vérifie ton réseau.');
+      setError('Connexion impossible. Vérifiez votre réseau.');
       setBusy(false);
     }
   };
@@ -328,7 +328,7 @@ export function AuthOrganizerModal({ visible, onClose, onSuccess }) {
 
             {mode === 'register' && password ? (
               <View style={{ marginBottom: 14 }}>
-                <Text style={fieldStyles.label}>Confirme ton mot de passe</Text>
+                <Text style={fieldStyles.label}>Confirmez votre mot de passe</Text>
                 <View style={{ position: 'relative', justifyContent: 'center' }}>
                   <TextInput
                     placeholder="••••••••" placeholderTextColor={T.placeholder}

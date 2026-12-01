@@ -305,7 +305,7 @@ export function FeuillePartage({ visible, code, onClose }) {
         <TouchableOpacity activeOpacity={1} onPress={() => {}} style={{ backgroundColor: '#fff', borderRadius: 18, padding: 24, alignItems: 'center' }}>
           <Text style={{ fontFamily: 'AVEstiana', fontSize: 22, color: C.text, marginBottom: 6 }}>Partager</Text>
           <Text style={{ fontFamily: 'Montserrat', fontSize: 13, color: DOUX, textAlign: 'center', marginBottom: 18 }}>
-            Partage le lien public ou le QR code pour que les participants accèdent aux photos.
+            Partagez le lien public ou le QR code pour que les participants accèdent aux photos.
           </Text>
           <Image source={{ uri: qr }} style={{ width: 200, height: 200 }} resizeMode="contain" accessibilityLabel="QR code" />
           <Text selectable style={{ fontFamily: 'Montserrat-Medium', fontSize: 13, color: NOIR, marginTop: 14, marginBottom: 18 }}>{lien}</Text>

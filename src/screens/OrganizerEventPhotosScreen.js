@@ -357,7 +357,7 @@ export function OrganizerEventPhotosScreen({ session, organizerApiFetch, event, 
           <Path d="M12 8v5M12 16h.01" stroke="#92400E" strokeWidth={1.8} strokeLinecap="round" />
         </Svg>
         <Text style={{ fontFamily: 'Montserrat', color: '#92400E', fontSize: 12, flex: 1 }}>
-          Mode aperçu : tu vois toutes les photos, y compris celles que la galerie publique n'affiche pas (prises avant le départ, sans visage, ou masquées).
+          Mode aperçu : vous voyez toutes les photos, y compris celles que la galerie publique n'affiche pas (prises avant le départ, sans visage, ou masquées).
         </Text>
       </View>
 

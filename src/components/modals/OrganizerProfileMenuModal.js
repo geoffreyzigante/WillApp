@@ -128,8 +128,8 @@ export function OrganizerProfileMenuModal({ visible, onClose, onBack, organizerS
       setOldPwd(''); setNewPwd(''); setPwdConfirm('');
       setChangingPwd(false);
       Alert.alert('Mot de passe modifié', data.sessions_revoquees
-        ? 'Ton nouveau mot de passe est actif. Les autres appareils ont été déconnectés.'
-        : 'Ton nouveau mot de passe est actif.');
+        ? 'Votre nouveau mot de passe est actif. Les autres appareils ont été déconnectés.'
+        : 'Votre nouveau mot de passe est actif.');
     } catch (e) {
       setPwdError(e?.message === 'Session expirée' ? '' : (e?.message || 'Erreur réseau'));
     } finally {

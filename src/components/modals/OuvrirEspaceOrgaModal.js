@@ -26,9 +26,9 @@ import { Icon } from '../Icon';
 import { lh } from '../../constants/typo';
 
 const PROMESSES = [
-  'Remplis les informations\net publie ton event',
-  'Utilise Will et/ou invite\ntes propres photographes',
-  'Suis les photos,\nleurs téléchargements\net leurs ventes',
+  'Remplissez les informations\net publiez votre event',
+  'Utilisez Will et/ou invitez\nvos propres photographes',
+  'Suivez les photos,\nleurs téléchargements\net leurs ventes',
 ];
 
 export function OuvrirEspaceOrgaModal({ visible, onClose, onOuvrir, busy = false, erreur = '' }) {
@@ -68,7 +68,7 @@ export function OuvrirEspaceOrgaModal({ visible, onClose, onOuvrir, busy = false
             fontFamily: 'Montserrat-SemiBold', fontSize: 15, lineHeight: 21,
             color: 'rgba(255,255,255,0.92)', textAlign: 'center', marginTop: 4, paddingHorizontal: 12,
           }}>
-            Rends tes photos accessibles{'\n'}à tous les participants
+            Rendez vos photos accessibles{'\n'}à tous les participants
           </Text>
         </GrainViolet>
 

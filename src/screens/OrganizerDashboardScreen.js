@@ -141,7 +141,7 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
           await Linking.openURL(data.checkout_url);
         } catch (err) {
           setCheckoutOuvert(false);
-          Alert.alert('Erreur', "La page de paiement n'a pas pu s'ouvrir. Réessaie, ou active ton event depuis will-app.com/orga.");
+          Alert.alert('Erreur', "La page de paiement n'a pas pu s'ouvrir. Réessayez, ou activez votre event depuis will-app.com/orga.");
         }
         return;
       }
@@ -158,7 +158,7 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
     if (!Number.isFinite(coureurs) || coureurs <= 0) {
       Alert.alert(
         'Estimation manquante',
-        "Le montant dépend du nombre de photos attendues. Renseigne le nombre de participants dans « Modifier », ou active ton event depuis will-app.com/orga pour estimer précisément (postes photo, photographes externes).",
+        "Le montant dépend du nombre de photos attendues. Renseignez le nombre de participants dans « Modifier », ou activez votre event depuis will-app.com/orga pour estimer précisément (postes photo, photographes externes).",
         [{ text: 'OK' }]
       );
       return;
@@ -166,7 +166,7 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
     const photos = Math.round(coureurs);
     Alert.alert(
       'Mettre en ligne',
-      `Estimation : ${photos} photos (${photos} participants × 1 poste photo). Tu vas être redirigé vers la page de paiement sécurisée, où le montant s'affiche avant validation. Le prix définitif est régularisé après l'event sur le nombre réel de photos.\n\nPlusieurs postes ou des photographes externes ? Estime depuis will-app.com/orga.`,
+      `Estimation : ${photos} photos (${photos} participants × 1 poste photo). Vous allez être redirigé vers la page de paiement sécurisée, où le montant s'affiche avant validation. Le prix définitif est régularisé après l'event sur le nombre réel de photos.\n\nPlusieurs postes ou des photographes externes ? Estimez depuis will-app.com/orga.`,
       [
         { text: 'Annuler', style: 'cancel' },
         { text: 'Continuer', onPress: () => lancerCheckout(e, photos) },
@@ -181,8 +181,8 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
     const passe = !!cleDate(e) && !isUpcoming(e.event_date, e.event_date_end);
     // Un brouillon remonte aussi en status « pending » : il n est relu par
     // personne tant qu il n est pas soumis (audit du 25/11).
-    if (e.is_draft === true) return { label: 'Brouillon · à compléter', n: 1, couleur: T.couleur.attente.texte, detail: 'Complète-le et envoie-le : il sera validé ensuite.' };
-    if (st === 'pending') return { label: 'En validation', n: 1, couleur: T.couleur.attente.texte, detail: "L'équipe Will revient vers toi sous 24 h." };
+    if (e.is_draft === true) return { label: 'Brouillon · à compléter', n: 1, couleur: T.couleur.attente.texte, detail: 'Complétez-le et envoyez-le : il sera validé ensuite.' };
+    if (st === 'pending') return { label: 'En validation', n: 1, couleur: T.couleur.attente.texte, detail: "L'équipe Will revient vers vous sous 24 h." };
     if (st === 'validated') return { label: "En cours d'activation", n: 2, couleur: C.orga };
     if (st === 'pending_payment') return { label: 'À régler', n: 2, couleur: C.orga };
     if (st === 'rejected') return { label: 'Demande non retenue', n: 1, couleur: T.couleur.erreur, erreur: true, detail: e.rejected_motif || '' };
@@ -205,7 +205,7 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
 
       {loadError && !loading ? (
         <Text style={{ fontFamily: 'Montserrat', color: T.couleur.erreur, fontSize: 13, textAlign: 'center', marginBottom: 12, paddingHorizontal: 24 }}>
-          Impossible de rafraîchir la liste. Tire vers le bas pour réessayer.
+          Impossible de rafraîchir la liste. Tirez vers le bas pour réessayer.
         </Text>
       ) : null}
 
@@ -217,7 +217,7 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
             Aucun event pour l'instant
           </Text>
           <Text style={{ fontFamily: 'Montserrat', color: 'rgba(26,10,62,0.5)', fontSize: 14, textAlign: 'center', lineHeight: 20 }}>
-            Crée ton premier event pour que Will envoie leurs photos à tes participants.
+            Créez votre premier event pour que Will envoie leurs photos à vos participants.
           </Text>
         </View>
       ) : (

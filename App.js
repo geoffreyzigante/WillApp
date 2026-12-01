@@ -6257,7 +6257,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
       onCompteApple?.({ token: data.token, profile: data.profile });
       setBusy(false);
     } catch (e) {
-      setCErreur('Connexion impossible. Vérifie ton réseau.');
+      setCErreur('Connexion impossible. Vérifiez votre réseau.');
       setBusy(false);
     }
   };
@@ -6287,14 +6287,14 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
         if (r.ok) {
           setModeCompte(data?.exists ? 'existing' : 'new');
           setCPrenomConnu(data?.exists ? (data?.firstName || '') : '');
-          setCErreur(e => (e === 'On vérifie ton email, une seconde…' ? '' : e));
+          setCErreur(e => (e === 'On vérifie votre email, une seconde…' ? '' : e));
         }
       } catch (e) {
         // Reseau indisponible : rester en 'inconnu' bloquait l ecran sur
         // « On vérifie ton email » sans jamais en sortir. On part sur une
         // creation — le worker fusionnera si le compte existe deja.
         setModeCompte('new');
-        setCErreur(e2 => (e2 === 'On vérifie ton email, une seconde…' ? '' : e2));
+        setCErreur(e2 => (e2 === 'On vérifie votre email, une seconde…' ? '' : e2));
       }
     }, 400);
     return () => { clearTimeout(t); ctl.abort(); };
@@ -6507,7 +6507,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
-        Alert.alert('Accès aux photos refusé', 'Active l\'accès à tes photos dans les réglages.', [{ text: 'Plus tard', style: 'cancel' }, { text: 'Ouvrir les réglages', onPress: () => Linking.openSettings() }]);
+        Alert.alert('Accès aux photos refusé', 'Activez l\'accès à vos photos dans les réglages.', [{ text: 'Plus tard', style: 'cancel' }, { text: 'Ouvrir les réglages', onPress: () => Linking.openSettings() }]);
         return;
       }
       const r = await ImagePicker.launchImageLibraryAsync({
@@ -6650,7 +6650,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
       if (!code?.trim()) {
         Alert.alert(
           'Nom impossible à transformer en adresse',
-          "Ajoute quelques lettres latines au nom de ton event : elles servent à fabriquer son adresse web.",
+          "Ajoutez quelques lettres latines au nom de votre event : elles servent à fabriquer son adresse web.",
         );
       }
       return;
@@ -6658,15 +6658,15 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
     if (besoinCompte && gateCompte && modeCompte === 'inconnu' && cEmailOk) {
       // L email est valide mais la reponse du serveur n est pas encore la.
       // On le dit, au lieu d un bouton qui ne fait rien.
-      setCErreur('On vérifie ton email, une seconde…');
+      setCErreur('On vérifie votre email, une seconde…');
       return;
     }
     if (!compteOk) {
       setShowErr(e => ({ ...e, 5: true }));
-      if (!gateCompte) setCErreur('Coche cette case pour publier ton event');
+      if (!gateCompte) setCErreur('Cochez cette case pour publier votre event');
       else setCErreur(modeCompte === 'existing'
-        ? 'Renseigne ton email et ton mot de passe Will'
-        : 'Complete les champs du compte pour continuer');
+        ? 'Renseignez votre email et votre mot de passe Will'
+        : 'Complétez les champs du compte pour continuer');
       return;
     }
     setCErreur('');
@@ -6686,7 +6686,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
     if (!commence) { onClose(); return; }
     Alert.alert(
       'Abandonner cet event ?',
-      'Ce que tu as rempli sera perdu.',
+      'Ce que vous avez rempli sera perdu.',
       [
         { text: 'Continuer à remplir', style: 'cancel' },
         { text: 'Abandonner', style: 'destructive', onPress: onClose },
@@ -6792,7 +6792,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
       const data = await r.json().catch(() => ({}));
       const codeFinal = data?.code || payload.code;
       if (!r.ok) {
-        Alert.alert('Erreur', data.error || 'Le serveur ne répond pas pour le moment. Réessaie dans un instant.');
+        Alert.alert('Erreur', data.error || 'Le serveur ne répond pas pour le moment. Réessayez dans un instant.');
       } else {
         // Si création + cover en attente, on l'uploade maintenant — strictement
         // séquentiel (POST submit-event terminé avant PUT cover) pour éviter
@@ -6849,7 +6849,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
         }
         if (isEdit) {
           Alert.alert('Modifications enregistrées', coverFailed
-            ? "L'image de couverture n'a pas pu être envoyée. Tu pourras la recharger depuis l'édition de l'événement."
+            ? "L'image de couverture n'a pas pu être envoyée. Vous pourrez la recharger depuis l'édition de l'événement."
             : '');
           onCreated?.();
           onClose();
@@ -6934,7 +6934,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                 placeholder="Trail des Vosges"
                 autoCapitalize="sentences"
                 returnKeyType="done"
-                erreur={showErr[1] && !name?.trim() ? 'Donne un nom à ton event' : ''}
+                erreur={showErr[1] && !name?.trim() ? 'Donnez un nom à votre event' : ''}
               />
               {/* Date en un seul champ, comme sur le site : un jour, un intervalle
                   ou « pas encore fixée », tout se choisit dans le calendrier. */}
@@ -6943,10 +6943,10 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                 valeur={dateTbd ? 'Date pas encore fixée' : dateAffichee}
                 placeholder="Choisir une date"
                 icone="calendrier"
-                erreur={showErr[1] && !dateOk ? 'Choisis une date' : ''}
+                erreur={showErr[1] && !dateOk ? 'Choisissez une date' : ''}
                 onPress={() => { Keyboard.dismiss(); setShowCalendar(true); }}
               />
-              {dateTbd ? <AideFeuille>Sans date, ton event reste dans ton espace : tu l'enverras en validation quand elle sera fixée.</AideFeuille> : null}
+              {dateTbd ? <AideFeuille>Sans date, votre event reste dans votre espace : vous l'enverrez en validation quand elle sera fixée.</AideFeuille> : null}
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <CaseTexte
                   libelle="Code postal"
@@ -6975,7 +6975,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   style={{ flex: 1 }}
                 />
               </View>
-              {cityFetchFailed && !city ? <AideFeuille>Recherche de villes indisponible. Saisis ta ville à la main.</AideFeuille> : null}
+              {cityFetchFailed && !city ? <AideFeuille>Recherche de villes indisponible. Saisissez votre ville à la main.</AideFeuille> : null}
               {/* En tapant la ville : des communes avec leur code postal. */}
               <PastillesVilles
                 items={rechercheVille.resultats}
@@ -6995,41 +6995,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   ))}
                 </View>
               ) : null}
-
-              <TitreFeuille>Épreuves</TitreFeuille>
-              {distances.map((d, idx) => (
-                <EpreuveLigne
-                  key={idx}
-                  premiere={idx === 0}
-                  numero={idx + 1}
-                  ouverte={epOuverte === idx}
-                  onToggle={() => { Keyboard.dismiss(); setEpOuverte(o => (o === idx ? -1 : idx)); }}
-                  titre={titreEpreuve(d)}
-                  detail={[d.time ? `Départ ${String(d.time).replace(':', 'h')}` : '', d.elevation ? `D+ ${d.elevation} m` : ''].filter(Boolean).join(' · ')}
-                  couleur={d.type ? colorForType(d.type) : null}
-                  erreur={showErr[1] && idx === 0 && !d.type ? 'Choisis le type de ta première épreuve' : ''}
-                  types={types}
-                  type={d.type || ''}
-                  libelleType={displayEventType}
-                  couleurType={colorForType}
-                  onType={(t) => updateDistance(idx, 'type', t)}
-                  nom={d.label || ''}
-                  onNom={(v) => updateDistance(idx, 'label', v.slice(0, 40))}
-                  km={String(d.km || '')}
-                  onKm={(v) => updateDistance(idx, 'km', v.replace(',', '.').replace(/[^\d.]/g, ''))}
-                  time={d.time}
-                  onHeure={() => { Keyboard.dismiss(); setTimePickerIdx(idx); }}
-                  elevation={String(d.elevation || '')}
-                  onElevation={(v) => updateDistance(idx, 'elevation', v.replace(/\D/g, '').slice(0, 5))}
-                  onRetirer={() => { removeDistance(idx); setEpOuverte(-1); }}
-                />
-              ))}
-              <TouchableOpacity onPress={() => { setEpOuverte(distances.length); addDistance(); }} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 }}>
-                <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.primary }}>+ Ajouter une épreuve</Text>
-              </TouchableOpacity>
-
-              <TitreFeuille>Plus tard si tu veux</TitreFeuille>
-              <AideFeuille>Ces infos servent à envoyer ton event en validation. Tu peux les remplir maintenant, ou depuis ton espace.</AideFeuille>
+              <CaseTexte libelle="Adresse du départ" value={address} onChangeText={setAddress} placeholder="Facultatif" autoCapitalize="sentences" />
               <CaseTexte
                 libelle="Participants, environ"
                 value={estimatedParticipants}
@@ -7062,7 +7028,38 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   </Text>
                 )}
               </TouchableOpacity>
-              <CaseTexte libelle="Adresse du départ" value={address} onChangeText={setAddress} placeholder="Facultatif" autoCapitalize="sentences" />
+
+              <TitreFeuille>Épreuves</TitreFeuille>
+              {distances.map((d, idx) => (
+                <EpreuveLigne
+                  key={idx}
+                  premiere={idx === 0}
+                  numero={idx + 1}
+                  ouverte={epOuverte === idx}
+                  onToggle={() => { Keyboard.dismiss(); setEpOuverte(o => (o === idx ? -1 : idx)); }}
+                  titre={titreEpreuve(d)}
+                  detail={[d.time ? `Départ ${String(d.time).replace(':', 'h')}` : '', d.elevation ? `D+ ${d.elevation} m` : ''].filter(Boolean).join(' · ')}
+                  couleur={d.type ? colorForType(d.type) : null}
+                  erreur={showErr[1] && idx === 0 && !d.type ? 'Choisissez le type de votre première épreuve' : ''}
+                  types={types}
+                  type={d.type || ''}
+                  libelleType={displayEventType}
+                  couleurType={colorForType}
+                  onType={(t) => updateDistance(idx, 'type', t)}
+                  nom={d.label || ''}
+                  onNom={(v) => updateDistance(idx, 'label', v.slice(0, 40))}
+                  km={String(d.km || '')}
+                  onKm={(v) => updateDistance(idx, 'km', v.replace(',', '.').replace(/[^\d.]/g, ''))}
+                  time={d.time}
+                  onHeure={() => { Keyboard.dismiss(); setTimePickerIdx(idx); }}
+                  elevation={String(d.elevation || '')}
+                  onElevation={(v) => updateDistance(idx, 'elevation', v.replace(/\D/g, '').slice(0, 5))}
+                  onRetirer={() => { removeDistance(idx); setEpOuverte(-1); }}
+                />
+              ))}
+              <TouchableOpacity onPress={() => { setEpOuverte(distances.length); addDistance(); }} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 }}>
+                <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.primary }}>+ Ajouter une épreuve</Text>
+              </TouchableOpacity>
 
               <TitreFeuille>Contact public</TitreFeuille>
               <AideFeuille>Visible par les coureurs sur la page de l'event. Un seul suffit.</AideFeuille>
@@ -7087,15 +7084,15 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
-                placeholder="toi@monclub.fr"
-                aide="Pour te joindre au sujet de la validation. Jamais affiché."
+                placeholder="vous@monclub.fr"
+                aide="Pour vous joindre au sujet de la validation. Jamais affiché."
                 erreur={showErr[3] && contactAdmin?.trim() && !emailAdminFormat ? 'Email invalide' : ''}
               />
 
               {!isEdit ? (
                 <>
                   <TitreFeuille>Code photographes</TitreFeuille>
-                  <AideFeuille>À donner à tes photographes le jour J : ils l'utilisent pour se connecter à ton event dans l'app.</AideFeuille>
+                  <AideFeuille>À donner à vos photographes le jour J : ils l'utilisent pour se connecter à votre event dans l'app.</AideFeuille>
                   <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
                     <CaseTexte
                       libelle={`Code à ${pinLen} chiffres`}
@@ -7152,7 +7149,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   {gateCompte && (
                     <View style={{ marginTop: 16 }}>
                       <Text style={formSectionStyle.sectionTitle || { fontFamily: 'AVEstiana', fontSize: 17, color: C.text, marginBottom: 10 }}>
-                        Ton compte Will
+                        Votre compte Will
                       </Text>
                       {/* Apple d abord : c est le chemin le plus court, et
                           il evite d avoir a inventer un mot de passe de plus.
@@ -7164,11 +7161,11 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                       <Text style={{ fontFamily: 'Montserrat', fontSize: 13, lineHeight: lh(13, 19, 'Montserrat'), color: modeCompte === 'existing' ? C.orga : C.textSoft, marginTop: -4, marginBottom: 12 }}>
                         {modeCompte === 'existing'
                           ? (cPrenomConnu
-                              ? `Content de te revoir, ${cPrenomConnu} ! Entre ton mot de passe Will.`
-                              : 'Tu as déjà un compte Will avec cet email. Entre ton mot de passe.')
+                              ? `Content de vous revoir, ${cPrenomConnu} ! Entrez votre mot de passe Will.`
+                              : 'Vous avez déjà un compte Will avec cet email. Entrez votre mot de passe.')
                           : modeCompte === 'new'
                             ? "Pas encore de compte Will avec cet email : on le crée maintenant."
-                            : "Renseigne ton email : on te dira si tu as déjà un compte Will."}
+                            : "Renseignez votre email : on vous dira si vous avez déjà un compte Will."}
                       </Text>
                       {modeCompte === 'new' && (
                         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -7217,7 +7214,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                         <TextInput
                           value={cMdp}
                           onChangeText={setCMdp}
-                          placeholder={modeCompte === 'existing' ? 'Ton mot de passe Will' : '8 caractères minimum'}
+                          placeholder={modeCompte === 'existing' ? 'Votre mot de passe Will' : '8 caractères minimum'}
                           placeholderTextColor={C.muted}
                           secureTextEntry={!cVoirMdp}
                           autoCapitalize="none"
@@ -7255,7 +7252,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                           <TextInput
                             value={cMdp2}
                             onChangeText={setCMdp2}
-                            placeholder="Retape ton mot de passe"
+                            placeholder="Retapez votre mot de passe"
                             placeholderTextColor={C.muted}
                             secureTextEntry={!cVoirMdp}
                             autoCapitalize="none"
@@ -7327,8 +7324,8 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
             <Text style={{ fontFamily: 'Montserrat', color: C.textSoft, fontSize: 11, textAlign: 'center', marginTop: 8, lineHeight: lh(11, 16, 'Montserrat') }}>
               {/* Brouillon incomplet : plus de phrase « Il manque n infos », comme sur
                   le site — la carte du haut le dit déjà. */}
-              {eventComplet ? "L'équipe Will valide ton event sous 24 h.\n" : ''}
-              En continuant, tu acceptes les{' '}
+              {eventComplet ? "L'équipe Will valide votre event sous 24 h.\n" : ''}
+              En continuant, vous acceptez les{' '}
               <Text
                 style={{ color: C.orga, fontFamily: 'Montserrat-SemiBold' }}
                 onPress={() => Linking.openURL('https://will-app.com/cgv').catch(() => {})}
@@ -8489,7 +8486,7 @@ function App() {
       } catch (e) {
         // Meme impasse que le !r.ok ci-dessus : fermer le modal bloque.
         setCreateEventModal(false);
-        Alert.alert('Erreur', 'Connexion impossible. Vérifie ton réseau.');
+        Alert.alert('Erreur', 'Connexion impossible. Vérifiez votre réseau.');
       }
     }
     setBottomTab('events');
@@ -8671,7 +8668,7 @@ function App() {
     organizerAuthHandledRef.current = true;
     Alert.alert(
       'Session expirée',
-      'Reconnecte-toi pour continuer.',
+      'Reconnectez-vous pour continuer.',
       [{ text: 'OK', onPress: () => logoutOrganizer() }]
     );
   }, [logoutOrganizer]);
@@ -8900,7 +8897,7 @@ function App() {
     if (!organizerSession?.token) return;
     Alert.alert(
       'Supprimer mon compte organisateur ?',
-      'Cette action est définitive. Ton profil organisateur et TOUS tes événements (photos, métadonnées, données biométriques associées) seront supprimés. Aucun retour en arrière possible.',
+      'Cette action est définitive. Votre profil organisateur et TOUS vos événements (photos, métadonnées, données biométriques associées) seront supprimés. Aucun retour en arrière possible.',
       [
         { text: 'Annuler', style: 'cancel' },
         { text: 'Supprimer', style: 'destructive', onPress: () => {
@@ -8930,9 +8927,9 @@ function App() {
         const data = await r.json().catch(() => ({}));
         let msg = data?.error;
         if (!msg) {
-          if (r.status === 429) msg = 'Trop de tentatives. Réessaie dans quelques minutes.';
+          if (r.status === 429) msg = 'Trop de tentatives. Réessayez dans quelques minutes.';
           else if (r.status === 400 || r.status === 403) msg = 'Mot de passe requis ou incorrect.';
-          else msg = 'Impossible de supprimer le compte. Réessaie plus tard.';
+          else msg = 'Impossible de supprimer le compte. Réessayez plus tard.';
         }
         // La modale reste ouverte : l utilisateur peut corriger sa saisie.
         Alert.alert('Suppression impossible', msg);
@@ -8943,10 +8940,10 @@ function App() {
       await Secure.removeItem('@will_organizer');
       setOrganizerSession(null);
       setBottomTab('home');
-      Alert.alert('Compte supprimé', 'Toutes tes données et événements ont été supprimés.');
+      Alert.alert('Compte supprimé', 'Toutes vos données et événements ont été supprimés.');
     } catch (e) {
       if (e?.message !== 'Session expirée') {
-        Alert.alert('Erreur réseau', 'Vérifie ta connexion et réessaie.');
+        Alert.alert('Erreur réseau', 'Vérifiez votre connexion et réessayez.');
       }
     } finally {
       setSuppressionOrgaBusy(false);
@@ -10226,19 +10223,19 @@ function App() {
               const existeDeja = r.status === 409 || data.code === 'ACCOUNT_EXISTS_OTHER_ROLE';
               return {
                 erreur: existeDeja
-                  ? 'Un compte Will existe déjà avec cet email. Saisis ton mot de passe.'
+                  ? 'Un compte Will existe déjà avec cet email. Saisissez votre mot de passe.'
                   : (data.error || "Le compte n'a pas pu être créé."),
                 basculerExistant: existeDeja,
               };
             } catch (e) {
               setEventEnAttente(null);
-              return { erreur: 'Connexion impossible. Vérifie ton réseau.' };
+              return { erreur: 'Connexion impossible. Vérifiez votre réseau.' };
             }
           }
           // Aucun repli vers un ecran de connexion separe : le formulaire
           // porte deja son bloc compte, et un quatrieme formulaire
           // d identifiants que personne n atteint ne pouvait qu etre faux.
-          return { erreur: "Coche la case pour créer ton compte, ou connecte-toi." };
+          return { erreur: "Cochez la case pour créer votre compte, ou connectez-vous." };
         }}
         organizerApiFetch={organizerApiFetch}
         onCreated={() => setOrgRefreshKey(k => k + 1)}
