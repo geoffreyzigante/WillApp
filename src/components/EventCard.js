@@ -51,7 +51,7 @@ export function EventCard({ event, onPress, isFollowing, onToggleFollow, style }
         {/* « lieu | type » sur une ligne, comme les cartes du site : le type
             n a plus de pastille. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-          <Text style={[s.eventLocation, { marginTop: 0, color: '#fff', flexShrink: 1 }]} numberOfLines={1}>{cityLabel(event.location)}</Text>
+          <Text style={[s.eventLocation, { marginTop: 0, color: '#fff', flexShrink: 0, maxWidth: '70%' }]} numberOfLines={1}>{cityLabel(event.location)}</Text>
           <TypesLigne types={typesDeLEvent(event)} styleTexte={[s.eventLocation, { marginTop: 0, color: '#fff' }]} />
         </View>
       </View>

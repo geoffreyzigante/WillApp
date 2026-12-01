@@ -532,11 +532,11 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
       )}
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {onVille ? (
-          <TouchableOpacity onPress={onVille} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Renseigner la ville" hitSlop={8} style={[touche, { flexShrink: 1 }]}>
+          <TouchableOpacity onPress={onVille} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Renseigner la ville" hitSlop={8} style={[touche, { flexShrink: 0, maxWidth: '70%' }]}>
             <Text numberOfLines={1} style={[s.eventLocation, { marginTop: 0, color: '#fff' }, !ville && paleTouche]}>{ville || 'Ville'}</Text>
           </TouchableOpacity>
         ) : (
-          <Text numberOfLines={1} style={[s.eventLocation, { marginTop: 0, color: '#fff', flexShrink: 1 }, !ville && pale]}>{ville || 'Ville'}</Text>
+          <Text numberOfLines={1} style={[s.eventLocation, { marginTop: 0, color: '#fff', flexShrink: 0, maxWidth: '70%' }, !ville && pale]}>{ville || 'Ville'}</Text>
         )}
         <TypesLigne types={plusieurs ? types : (typeLibelle ? [typeLibelle] : [])} styleTexte={[s.eventLocation, { marginTop: 0, color: '#fff' }]} />
       </View>

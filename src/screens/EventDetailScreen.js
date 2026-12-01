@@ -25,7 +25,7 @@ import { AppHeader } from '../components/AppHeader';
 import { C, colorForType } from '../constants/colors';
 import { s } from '../constants/styles';
 import { API_URL } from '../constants/api';
-import { formatDateLong, formatDateLongMinuscule, cityLabel, displayEventType, isUpcoming, typesDeLEvent } from '../utils/format';
+import { formatDateLong, formatDateLongMinuscule, cityLabel, displayEventType, isUpcoming, typesDeLEvent, libelleTypes } from '../utils/format';
 import { extractBurstTs, extractIdx } from '../utils/photo';
 import { selfieDotColor } from '../utils/styleHelpers';
 import { Haptics } from '../services/haptics';
@@ -578,7 +578,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
             {(cityLabel(event.location) || event.event_type) ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
                 {cityLabel(event.location) ? (
-                  <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-Medium', flexShrink: 1 }} numberOfLines={1}>
+                  <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-Medium', flexShrink: 0, maxWidth: '70%' }} numberOfLines={1}>
                     {cityLabel(event.location)}
                   </Text>
                 ) : null}
@@ -587,7 +587,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                 ) : null}
                 {event.event_type ? (
                   <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-Medium', flexShrink: 1 }} numberOfLines={1}>
-                    {typesDeLEvent(event).join(' & ') || displayEventType(event.event_type)}
+                    {libelleTypes(typesDeLEvent(event)) || displayEventType(event.event_type)}
                   </Text>
                 ) : null}
               </View>

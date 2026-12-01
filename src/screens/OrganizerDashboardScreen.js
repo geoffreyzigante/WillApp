@@ -260,7 +260,7 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
                   <Text style={[s.eventDate, { letterSpacing: 1.1, opacity: 1 }]}>{formatDateLong(e.event_date, e.event_date_end)}</Text>
                   <Text style={[s.eventName, { fontSize: 26, lineHeight: lh(26, 28), marginBottom: 4 }]} numberOfLines={2} ellipsizeMode="tail">{e.name}</Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Text style={[s.eventLocation, { marginTop: 0, color: '#fff', flexShrink: 1 }]} numberOfLines={1}>{cityLabel(e.location)}</Text>
+                    <Text style={[s.eventLocation, { marginTop: 0, color: '#fff', flexShrink: 0, maxWidth: '70%' }]} numberOfLines={1}>{cityLabel(e.location)}</Text>
                     <TypesLigne types={typesDeLEvent(e)} styleTexte={[s.eventLocation, { marginTop: 0, color: '#fff' }]} />
                   </View>
                   {cd ? (

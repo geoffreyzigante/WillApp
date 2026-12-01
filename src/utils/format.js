@@ -166,3 +166,13 @@ export const typesDeLEvent = (ev) => {
   });
   return out;
 };
+// Texte des types sur une carte, borne quelle que soit la liste :
+//   1 type  -> « Trail »            2 types -> « Trail & Marche »
+//   3 et +  -> « Trail, Marche +2 » (les deux premiers, puis le nombre restant)
+// Au-dela de deux noms la ligne ne tient plus a cote de la ville sur un
+// telephone. Meme regle dans l app, le site et le dashboard.
+export const libelleTypes = (types) => {
+  const t = Array.isArray(types) ? types.filter(Boolean) : [];
+  if (t.length <= 2) return t.join(' & ');
+  return `${t.slice(0, 2).join(', ')} +${t.length - 2}`;
+};
