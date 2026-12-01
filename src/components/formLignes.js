@@ -464,8 +464,10 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
   const barres = faits || [];
   const n = barres.filter(Boolean).length;
   const pale = { opacity: 0.5 };
-  const paleTouche = { opacity: 0.75 };
-  const touche = { alignSelf: 'flex-start', height: 30, justifyContent: 'center', paddingHorizontal: 10, marginLeft: -10, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.16)' };
+  // La carte se remplit sur place, sans le montrer : elle garde l aspect
+  // des cartes de « Mes events ».
+  const paleTouche = { opacity: 0.5 };
+  const touche = { alignSelf: 'flex-start' };
   return (
     // Aplat, sans grain : comme les cartes de « Mes events ».
     <View style={{ backgroundColor: fond, overflow: 'hidden', paddingHorizontal: 18, paddingTop: haut, paddingBottom: 46 }}>
@@ -504,8 +506,8 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
           ville mene au code postal. Cases translucides, comme les carres
           fleches « Modifier → » de Mes events. */}
       {onDate ? (
-        <TouchableOpacity onPress={onDate} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Choisir la date" style={[touche, { marginTop: 16, marginBottom: 8 }]}>
-          <Text style={[s.eventDate, { letterSpacing: 1.1, opacity: 1, marginBottom: 0 }, !date && paleTouche]}>{date || 'DATE'}</Text>
+        <TouchableOpacity onPress={onDate} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Choisir la date" hitSlop={8} style={[touche, { marginTop: 18 }]}>
+          <Text style={[s.eventDate, { letterSpacing: 1.1, opacity: 1 }, !date && paleTouche]}>{date || 'DATE'}</Text>
         </TouchableOpacity>
       ) : (
         <Text style={[s.eventDate, { letterSpacing: 1.1, opacity: 1, marginTop: 18 }, !date && pale]}>{date || 'DATE'}</Text>
@@ -515,19 +517,19 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
           value={nom || ''}
           onChangeText={onNom}
           placeholder="Nom de ton event"
-          placeholderTextColor="rgba(255,255,255,0.7)"
+          placeholderTextColor="rgba(255,255,255,0.5)"
           accessibilityLabel="Nom de l'event"
           autoCapitalize="sentences"
           returnKeyType="done"
           maxLength={80}
-          style={[s.eventName, { fontSize: 26, height: 50, paddingVertical: 0, paddingHorizontal: 12, marginHorizontal: -12, marginBottom: 8, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.16)' }]}
+          style={[s.eventName, { fontSize: 28, height: 36, paddingVertical: 0, marginBottom: 6 }]}
         />
       ) : (
         <Text numberOfLines={2} style={[s.eventName, { fontSize: 28, lineHeight: lh(28, 30), marginBottom: 6 }, !nom && pale]}>{nom || 'Nom de ton event'}</Text>
       )}
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {onVille ? (
-          <TouchableOpacity onPress={onVille} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Renseigner la ville" style={[touche, { flexShrink: 1 }]}>
+          <TouchableOpacity onPress={onVille} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Renseigner la ville" hitSlop={8} style={[touche, { flexShrink: 1 }]}>
             <Text numberOfLines={1} style={[s.eventLocation, { marginTop: 0, color: '#fff' }, !ville && paleTouche]}>{ville || 'Ville'}</Text>
           </TouchableOpacity>
         ) : (
