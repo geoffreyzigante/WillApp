@@ -6933,41 +6933,16 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                 returnKeyType="done"
                 erreur={showErr[1] && !name?.trim() ? 'Donne un nom à ton event' : ''}
               />
-              {!dateTbd ? (
-                <CaseBouton
-                  libelle="Date"
-                  valeur={dateAffichee}
-                  placeholder="Choisir une date"
-                  icone="calendrier"
-                  erreur={showErr[1] && !dateOk ? 'Choisis une date, ou coche « Date pas encore fixée »' : ''}
-                  onPress={() => { Keyboard.dismiss(); setShowCalendar(true); }}
-                />
-              ) : null}
-              <TouchableOpacity
-                onPress={() => {
-                  const suivant = !dateTbd;
-                  setDateTbd(suivant);
-                  if (suivant) { setEventDate(null); setEventDateEnd(null); }
-                }}
-                activeOpacity={0.8}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: dateTbd }}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 4, paddingVertical: 4, marginBottom: 8 }}
-              >
-                <View style={{
-                  width: 20, height: 20, borderRadius: 6,
-                  borderWidth: 2, borderColor: dateTbd ? C.orga : '#B5B0C3',
-                  backgroundColor: dateTbd ? C.orga : '#fff',
-                  alignItems: 'center', justifyContent: 'center',
-                }}>
-                  {dateTbd ? (
-                    <Svg width={11} height={11} viewBox="0 0 24 24" fill="none">
-                      <Path d="M20 6 9 17l-5-5" stroke="#fff" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
-                    </Svg>
-                  ) : null}
-                </View>
-                <Text style={{ fontFamily: 'Montserrat', fontSize: 13.5, color: V.texte }}>Date pas encore fixée</Text>
-              </TouchableOpacity>
+              {/* Date en un seul champ, comme sur le site : un jour, un intervalle
+                  ou « pas encore fixée », tout se choisit dans le calendrier. */}
+              <CaseBouton
+                libelle="Date"
+                valeur={dateTbd ? 'Date pas encore fixée' : dateAffichee}
+                placeholder="Choisir une date"
+                icone="calendrier"
+                erreur={showErr[1] && !dateOk ? 'Choisis une date' : ''}
+                onPress={() => { Keyboard.dismiss(); setShowCalendar(true); }}
+              />
               {dateTbd ? <AideFeuille>Sans date, ton event reste dans ton espace : tu l'enverras en validation quand elle sera fixée.</AideFeuille> : null}
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <CaseTexte
@@ -7339,12 +7314,9 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                     : (eventComplet ? 'Envoyer mon event' : 'Créer mon event')}
             />
             <Text style={{ fontFamily: 'Montserrat', color: C.textSoft, fontSize: 11, textAlign: 'center', marginTop: 8, lineHeight: lh(11, 16, 'Montserrat') }}>
-              {eventComplet
-                ? "L'équipe Will valide ton event sous 24 h."
-                : (manquantsForm.length <= 3
-                    ? `Il manque ${manquantsForm.map(m => m.label.toLowerCase()).join(', ')} pour l'envoyer en validation.`
-                    : `Il manque ${manquantsForm.length} infos pour l'envoyer en validation.`)
-                  + ' Tu les complètes ensuite depuis ton espace.'}{'\n'}
+              {/* Brouillon incomplet : plus de phrase « Il manque n infos », comme sur
+                  le site — la carte du haut le dit déjà. */}
+              {eventComplet ? "L'équipe Will valide ton event sous 24 h.\n" : ''}
               En continuant, tu acceptes les{' '}
               <Text
                 style={{ color: C.orga, fontFamily: 'Montserrat-SemiBold' }}
