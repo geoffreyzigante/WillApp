@@ -1,7 +1,7 @@
 // PillsTypes — une pastille par type, sur les cartes d event qui en ont
 // plusieurs (« Trail », « Marche »). Chaque pastille est a la couleur de son
-// type ; un lisere blanc la detache de la carte, qui porte souvent la meme
-// couleur que la premiere. Avec un seul type, la carte garde sa ligne
+// type, sans contour (demande du 1er dec.) : sur une carte de la meme
+// couleur, la premiere se lit comme un simple mot. Avec un seul type, la carte garde sa ligne
 // « lieu | type » et ce composant ne rend rien.
 import React from 'react';
 import { View, Text } from 'react-native';
@@ -21,7 +21,7 @@ export function PillsTypes({ types, style }) {
   return (
     <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }, style]}>
       {types.map((t) => (
-        <View key={t} style={{ height: 24, paddingHorizontal: 10, borderRadius: 999, justifyContent: 'center', backgroundColor: couleurDuLibelle(t), borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.8)' }}>
+        <View key={t} style={{ height: 24, paddingHorizontal: 10, borderRadius: 999, justifyContent: 'center', backgroundColor: couleurDuLibelle(t) }}>
           <Text numberOfLines={1} style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 12, color: '#fff' }}>{t}</Text>
         </View>
       ))}
