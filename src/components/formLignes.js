@@ -178,7 +178,7 @@ const textePastille = { fontFamily: 'Montserrat', fontSize: 14, color: V.texte, 
 // Une epreuve = une ligne : nom a gauche, distance · heure · D+ a droite.
 // Largeurs fixes : d une ligne a l autre, les pastilles font des colonnes.
 export function LigneEpreuve({
-  label, km, time, elevation, placeholderNom, kmManque, erreur, mode, onMode, exemples, titre,
+  label, km, time, elevation, placeholderNom, kmManque, erreur, auto, titreAuto, onReset,
   onLabel, onKm, onElevation, onHeure, onRetirer, onBlur, coinHaut, coinBas,
 }) {
   // La pastille entiere donne le focus a son champ : le TextInput ne fait que
@@ -189,24 +189,31 @@ export function LigneEpreuve({
   return (
     <Ligne seule erreur={erreur} coinHaut={coinHaut} coinBas={coinBas}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38 }}>
-        {mode === 'nom' ? (
+        {/* Un seul champ : le titre tel que le verront les coureurs. Tant qu on
+            n y touche pas, il se calcule (gris + « Auto ») ; des qu on tape, c est
+            le texte saisi qui s affiche, et « Auto » le ramene. */}
+        <View style={{ flex: 1, justifyContent: 'center' }}>
           <Champ
-            value={label}
+            value={auto ? '' : label}
             onChangeText={onLabel}
             onBlur={onBlur}
             aGauche
-            placeholder={placeholderNom}
-            accessibilityLabel="Nom de l'épreuve"
+            placeholder={titreAuto || placeholderNom}
+            accessibilityLabel="Titre de l'épreuve"
             autoCapitalize="sentences"
             maxLength={40}
-            style={{ flex: 1, fontSize: 14 }}
+            style={{ fontSize: 14, paddingRight: 58 }}
           />
-        ) : (
-          // Nom genere : on montre ce que verront les coureurs, pas un champ vide.
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: 'Montserrat', fontSize: 14, color: V.texte, paddingLeft: 2 }}>
-            {titre || 'Renseigne la distance'}
-          </Text>
-        )}
+          {auto ? (
+            <View pointerEvents="none" style={{ position: 'absolute', right: 8, borderWidth: 0.5, borderColor: V.placeholder, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 }}>
+              <Text style={{ fontFamily: 'Montserrat', fontSize: 10, color: V.libelle }}>Auto</Text>
+            </View>
+          ) : (
+            <TouchableOpacity onPress={onReset} hitSlop={8} accessibilityLabel="Revenir au titre automatique" style={{ position: 'absolute', right: 8, borderWidth: 0.5, borderColor: V.placeholder, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 }}>
+              <Text style={{ fontFamily: 'Montserrat', fontSize: 10, color: V.texte }}>↺ Auto</Text>
+            </TouchableOpacity>
+          )}
+        </View>
         <TouchableOpacity
           activeOpacity={1}
           onPress={() => refKm.current?.focus()}
@@ -254,22 +261,6 @@ export function LigneEpreuve({
         >
           <Text style={{ fontFamily: 'Montserrat', fontSize: 13, color: V.placeholder }}>✕</Text>
         </TouchableOpacity>
-      </View>
-      {/* Comment l epreuve s affiche : distance seule, type + distance, ou nom libre. */}
-      <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 12, color: V.libelle, marginBottom: 6 }}>Affichage pour les coureurs</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 10 }}>
-        {[['distance', exemples.distance], ...(exemples.type ? [['type', exemples.type]] : []), ['nom', exemples.nom]].map(([m, l]) => (
-          <TouchableOpacity
-            key={m}
-            onPress={() => onMode(m)}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityState={{ selected: mode === m }}
-            style={{ height: 30, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: mode === m ? C.orga : V.champ }}
-          >
-            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 13, color: mode === m ? '#fff' : V.texte }}>{l}</Text>
-          </TouchableOpacity>
-        ))}
       </View>
     </Ligne>
   );

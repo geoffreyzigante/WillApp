@@ -479,7 +479,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
 
   // ── Epreuves ──────────────────────────────────────────────────────────
   const majCourse = (i, champ, valeur) =>
-    setCourses(l => l.map((c, idx) => (idx === i ? { ...c, [champ]: valeur } : c)));
+    setCourses(l => l.map((c, idx) => (idx === i ? { ...c, ...(typeof champ === 'object' ? champ : { [champ]: valeur }) } : c)));
   const retirerCourse = (i) => {
     const c = courses[i];
     const faire = () => {
@@ -515,18 +515,14 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
     const url = Platform.OS === 'ios' ? `http://maps.apple.com/?q=${q}` : `geo:0,0?q=${q}`;
     Linking.openURL(url).catch(() => {});
   };
-  // Trois facons d afficher une epreuve : « 10 km », « Trail 10 km », ou un nom libre.
-  const modeCourse = (c) => (c.label_only ? 'nom' : String(c.label || '').trim() ? 'type' : 'distance');
-  const changerMode = (i, m) => {
-    const patch = m === 'nom' ? { label: '', label_only: true }
-      : m === 'type' ? { label: displayEventType(type), label_only: false }
-      : { label: '', label_only: false };
-    const suivantes = courses.map((c, idx) => (idx === i ? { ...c, ...patch } : c));
+  // Retour au titre calcule : type + distance (le type de l event en prefixe).
+  const reinitialiserTitre = (i) => {
+    const suivantes = courses.map((c, idx) => (idx === i ? { ...c, label: displayEventType(type) || '', label_only: false } : c));
     setCourses(suivantes);
     valider.distances(suivantes);
   };
   const ajouterCourse = () =>
-    setCourses(l => [...l, { _k: nouvelleCle(), label: '', label_only: false, km: '', time: '', elevation: '' }]);
+    setCourses(l => [...l, { _k: nouvelleCle(), label: displayEventType(type) || '', label_only: false, km: '', time: '', elevation: '' }]);
 
   const etatTexte = etat === 'encours' ? 'Enregistrement…' : etat === 'ok' ? 'Enregistré' : etat;
   const etatErreur = !!etat && etat !== 'encours' && etat !== 'ok';
@@ -721,15 +717,10 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
                 // Pas le type de l event en gris : il se lisait comme un nom par
                 // defaut, alors qu un nom vide s affiche « 10 km » tout court.
                 placeholderNom="Ex. Les Crêtes"
-                mode={modeCourse(c)}
-                onMode={(m) => changerMode(i, m)}
-                exemples={{
-                  distance: c.km ? `${c.km} km` : '10 km',
-                  type: type ? `${displayEventType(type)} ${c.km || '10'} km` : null,
-                  nom: c.label_only && c.label.trim() ? c.label.trim() : 'Nom libre',
-                }}
-                titre={raceTitle(c)}
-                onLabel={(v) => majCourse(i, 'label', v.slice(0, 40))}
+                auto={!c.label_only}
+                titreAuto={raceTitle(c)}
+                onReset={() => reinitialiserTitre(i)}
+                onLabel={(v) => (v.trim() ? majCourse(i, { label: v.slice(0, 40), label_only: true }) : reinitialiserTitre(i))}
                 onKm={(v) => majCourse(i, 'km', v.replace(',', '.').replace(/[^\d.]/g, ''))}
                 onElevation={(v) => majCourse(i, 'elevation', v.replace(/\D/g, '').slice(0, 5))}
                 onHeure={() => { Keyboard.dismiss(); setPicker({ course: i }); }}
