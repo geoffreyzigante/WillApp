@@ -465,7 +465,10 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
   // Violet Will tant qu aucune epreuve n a de type (demande du 1er dec.),
   // puis la couleur du type.
   const fond = teinte || C.primary;
-  const barres = faits || [];
+  // Une jauge, pas quatre voyants : elle se remplit de gauche a droite, quel
+  // que soit le champ rempli (« 1 info sur 4 » allume la 1re barre).
+  const nbFaits = (faits || []).filter(Boolean).length;
+  const barres = (faits || []).map((_, i) => i < nbFaits);
   const n = barres.filter(Boolean).length;
   const pale = { opacity: 0.5 };
   // La carte se remplit sur place, sans le montrer : elle garde l aspect
