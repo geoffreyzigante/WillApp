@@ -250,6 +250,7 @@ import { useLongueurPinAPoser } from './src/utils/usePinLength';
 import {
   V, Bloc, Ligne, LigneEpreuve, Champ, ChampBouton, TitreSection, Pied, AjouterEpreuve, cadreChamp,
   FicheApercu, BlocEpreuve, PlusTard,
+  CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, BoutonWill,
 } from './src/components/formLignes';
 import { Haptics } from './src/services/haptics';
 import { PhotoCell, PhotoGrid, PhotoGridItem } from './src/components/PhotoGrid';
@@ -6182,6 +6183,8 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
   const [distances, setDistances] = useState([]);
   // Contact, description, photo : replies sous « Plus tard si tu veux ».
   const [tardOuvert, setTardOuvert] = useState(false);
+  // Une seule epreuve ouverte a la fois ; la premiere l est a l ouverture.
+  const [epOuverte, setEpOuverte] = useState(0);
   const [timePickerIdx, setTimePickerIdx] = useState(null);
   const [coverImage, setCoverImage] = useState(null); // URL distante après upload
   const [pendingCoverLocal, setPendingCoverLocal] = useState(null); // URI locale pendant la création (pas encore d'event)
@@ -6386,7 +6389,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
         // la session arrive de manière asynchrone après l'ouverture du modal, un
         // second useEffect ci-dessous (deps [visible, isEdit, organizerSession])
         // re-tire l'email tant que l'utilisateur n'a rien saisi.
-        setWebsite(''); setContact(organizerSession?.profile?.email || ''); setContactAdmin(organizerSession?.profile?.email || ''); setPhone(''); setEstimatedParticipants(''); setMessage(''); setDistances([{ type: '', label: '', label_only: false, km: '', time: '', elevation: '' }]); setTardOuvert(false);
+        setWebsite(''); setContact(organizerSession?.profile?.email || ''); setContactAdmin(organizerSession?.profile?.email || ''); setPhone(''); setEstimatedParticipants(''); setMessage(''); setDistances([{ type: '', label: '', label_only: false, km: '', time: '', elevation: '' }]); setTardOuvert(false); setEpOuverte(0);
         setCoverImage(null); setPendingCoverLocal(null);
       }
     }
@@ -6896,169 +6899,123 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
               scrollEventThrottle={16}
               contentContainerStyle={{ paddingBottom: 22 + (Platform.OS === 'ios' ? 0 : hauteurClavier) }}
             >
-          {/* Meme entete que les ecrans Connexion / Inscription orga : c est le
-              meme moment du parcours. Noir orga avec le grain, sans la fleur
-              lilas (espaces orga et photographe au noir, 26/11). */}
-          <GrainViolet color={C.orga} style={{ paddingHorizontal: 22, paddingTop: 74, paddingBottom: 22 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <TouchableOpacity
-                onPress={fermerAvecGarde}
-                hitSlop={14}
-                style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.20)', alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Text style={{ fontFamily: 'Montserrat', color: '#fff', fontSize: 16, lineHeight: lh(16, 18, 'Montserrat') }}>✕</Text>
-              </TouchableOpacity>
-              {/* La fusee se pose juste au-dessus du titre, en rose : elle
-                  signe l action plutot que de flotter seule en haut. */}
-              <View style={{ flex: 1, alignItems: 'center', marginRight: 30, marginBottom: 2 }}>
-                <Icon.Fusee size={24} color={C.pinkPill} />
-              </View>
-            </View>
-            <Text style={{ fontFamily: 'AVEstiana', fontSize: 30, color: '#fff', textAlign: 'center' }}>
-              Lancer mon event
-            </Text>
-            {/* La promesse tenait un ecran entier avant le formulaire. Elle
-                tient en deux lignes ici, et l orga commence a remplir tout
-                de suite. */}
-            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, lineHeight: lh(15, 21, 'Montserrat'), color: 'rgba(255,255,255,0.92)', textAlign: 'center', marginTop: 10 }}>
-              Rends tes photos accessibles{'\n'}à tous les participants
-            </Text>
-          </GrainViolet>
+          {/* Proposition B (1er dec., maquettes/lancer-event-b.html) : l entete
+              est la carte de l event, telle que dans « Mes events ». Elle se
+              lit ; ce qui se remplit est sur la feuille blanche dessous. */}
+          <CarteEntete
+            nom={name?.trim()}
+            date={dateTbd ? 'DATE À VENIR' : (dateAffichee ? dateAffichee.toUpperCase() : '')}
+            ville={city?.trim() ? `${city.trim()}${/^\d{5}$/.test(postalCode) ? ` (${postalCode.slice(0, 2)})` : ''}` : ''}
+            typeLibelle={eventType ? displayEventType(eventType) : ''}
+            teinte={eventType ? colorForType(eventType) : null}
+            cover={apercuCover || null}
+            faits={[!!name?.trim(), dateOk, !!city?.trim(), !!eventType]}
+            onFermer={fermerAvecGarde}
+          />
 
-              {/* Refonte du 26/11 : meme grammaire que « Modifier mon event »
-                  et que le formulaire du site (src/components/formLignes.js).
-                  Une ligne par info, libelle a gauche, champ a droite. Tout ce
-                  que l espace orga sait porter est saisissable ici ; ce qui
-                  manque se complete plus tard et decide seulement si l event
-                  part en validation maintenant ou apres. */}
-              <View style={{ paddingHorizontal: 16, paddingTop: 22 }}>
-              <FicheApercu
-                nom={name?.trim()}
-                date={dateTbd ? 'DATE À VENIR' : (dateAffichee ? dateAffichee.toUpperCase() : '')}
-                ville={city?.trim() ? `${city.trim()}${/^\d{5}$/.test(postalCode) ? ` (${postalCode.slice(0, 2)})` : ''}` : ''}
-                typeLibelle={eventType ? displayEventType(eventType) : ''}
-                teinte={eventType ? colorForType(eventType) : null}
-                cover={apercuCover || null}
-                // Une epreuve n entre au programme qu avec sa distance (ou son nom libre).
-                epreuves={distances.filter((d) => String(d.km || '').trim() || (d.type === 'autre' && String(d.label || '').trim())).map((d) => ({
-                  titre: titreEpreuve(d),
-                  detail: [d.time, d.elevation ? `D+ ${d.elevation} m` : ''].filter(Boolean).join(' · '),
-                })).filter((e) => e.titre)}
+              <View style={feuilleStyle}>
+              <TitreFeuille>L'event</TitreFeuille>
+              <CaseTexte
+                libelle="Nom"
+                value={name}
+                onChangeText={setName}
+                placeholder="Trail des Vosges"
+                autoCapitalize="sentences"
+                returnKeyType="done"
+                erreur={showErr[1] && !name?.trim() ? 'Donne un nom à ton event' : ''}
               />
-              <TitreSection>L'event</TitreSection>
-              <Bloc>
-                <Ligne seule erreur={showErr[1] && !name?.trim() ? 'Donne un nom à ton event' : ''}>
-                  <Champ
-                    value={name}
-                    onChangeText={setName}
-                    placeholder="Nom de l'event"
-                    accessibilityLabel="Nom de l'event"
-                    autoCapitalize="sentences"
-                    returnKeyType="done"
-                    aGauche
-                    manque={showErr[1] && !name?.trim()}
-                    style={{ height: 44, fontSize: 16, fontFamily: 'Montserrat-SemiBold' }}
-                  />
-                </Ligne>
-                <Ligne
+              {!dateTbd ? (
+                <CaseBouton
                   libelle="Date"
-                  manque={showErr[1] && !dateOk}
+                  valeur={dateAffichee}
+                  placeholder="Choisir une date"
+                  icone="calendrier"
                   erreur={showErr[1] && !dateOk ? 'Choisis une date, ou coche « Date pas encore fixée »' : ''}
-                >
-                  <ChampBouton
-                    valeur={dateAffichee}
-                    placeholder="Choisir"
-                    manque={showErr[1] && !dateOk}
-                    icone="calendrier"
-                    onPress={() => { Keyboard.dismiss(); setShowCalendar(true); }}
-                  />
-                </Ligne>
-                <Ligne aide={dateTbd ? "Sans date, ton event reste dans ton espace : tu l'enverras en validation quand elle sera fixée." : ''}>
-                  <TouchableOpacity
-                    onPress={() => {
-                      const suivant = !dateTbd;
-                      setDateTbd(suivant);
-                      if (suivant) { setEventDate(null); setEventDateEnd(null); }
-                    }}
-                    activeOpacity={0.8}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: dateTbd }}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 38 }}
-                  >
-                    <Text style={{ flex: 1, fontFamily: 'Montserrat', fontSize: 14, color: V.texte }}>Date pas encore fixée</Text>
-                    <View style={{
-                      width: 22, height: 22, borderRadius: 6,
-                      borderWidth: 2, borderColor: dateTbd ? C.orga : C.muted,
-                      backgroundColor: dateTbd ? C.orga : '#fff',
-                      alignItems: 'center', justifyContent: 'center',
-                    }}>
-                      {dateTbd ? (
-                        <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
-                          <Path d="M20 6 9 17l-5-5" stroke="#fff" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
-                        </Svg>
-                      ) : null}
-                    </View>
-                  </TouchableOpacity>
-                </Ligne>
-                <Ligne
-                  libelle="Lieu"
-                  manque={!!erreurLieu}
-                  erreur={erreurLieu}
-                  aide={cityFetchFailed && !city ? 'Recherche de villes indisponible. Saisis ta ville à la main.' : ''}
-                >
-                  <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-                    <Champ
-                      value={postalCode}
-                      onChangeText={(v) => { setPostalCode(v.replace(/\D/g, '').slice(0, 5)); setCity(''); }}
-                      keyboardType="number-pad"
-                      maxLength={5}
-                      placeholder="27400"
-                      accessibilityLabel="Code postal"
-                      manque={showErr[2] && !/^\d{5}$/.test(postalCode)}
-                      style={{ minWidth: 56, paddingRight: 2 }}
-                    />
-                    {/* Un vrai champ : quand la recherche de communes tombe,
-                        la ville se saisit a la main. */}
-                    <Champ
-                      value={city}
-                      onChangeText={setCity}
-                      placeholder="Ville"
-                      accessibilityLabel="Ville"
-                      autoCapitalize="words"
-                      manque={showErr[2] && !city?.trim()}
-                      style={{ minWidth: 52, flexShrink: 1, paddingLeft: 2 }}
-                    />
-                  </View>
-                </Ligne>
-                {/* Les communes ne s affichent que s il faut choisir, comme
-                    dans « Modifier mon event ». */}
-                {citySuggestions.length > 1 && !citySuggestions.includes(city) ? (
-                  <Ligne libelle=" ">
-                    <View ref={blocVilleRef} collapsable={false} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: 8 }}>
-                      {citySuggestions.map((c) => (
-                        <TouchableOpacity
-                          key={c}
-                          onPress={() => setCity(c)}
-                          style={{ paddingVertical: 7, paddingHorizontal: 11, borderRadius: 999, backgroundColor: V.champ }}
-                        >
-                          <Text style={{ fontFamily: 'Montserrat-Medium', fontSize: 13, color: V.texte }}>{c}</Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  </Ligne>
-                ) : null}
-              </Bloc>
+                  onPress={() => { Keyboard.dismiss(); setShowCalendar(true); }}
+                />
+              ) : null}
+              <TouchableOpacity
+                onPress={() => {
+                  const suivant = !dateTbd;
+                  setDateTbd(suivant);
+                  if (suivant) { setEventDate(null); setEventDateEnd(null); }
+                }}
+                activeOpacity={0.8}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: dateTbd }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 4, paddingVertical: 4, marginBottom: 8 }}
+              >
+                <View style={{
+                  width: 20, height: 20, borderRadius: 6,
+                  borderWidth: 2, borderColor: dateTbd ? C.orga : '#B5B0C3',
+                  backgroundColor: dateTbd ? C.orga : '#fff',
+                  alignItems: 'center', justifyContent: 'center',
+                }}>
+                  {dateTbd ? (
+                    <Svg width={11} height={11} viewBox="0 0 24 24" fill="none">
+                      <Path d="M20 6 9 17l-5-5" stroke="#fff" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
+                    </Svg>
+                  ) : null}
+                </View>
+                <Text style={{ fontFamily: 'Montserrat', fontSize: 13.5, color: V.texte }}>Date pas encore fixée</Text>
+              </TouchableOpacity>
+              {dateTbd ? <AideFeuille>Sans date, ton event reste dans ton espace : tu l'enverras en validation quand elle sera fixée.</AideFeuille> : null}
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <CaseTexte
+                  libelle="Code postal"
+                  value={postalCode}
+                  onChangeText={(v) => { setPostalCode(v.replace(/\D/g, '').slice(0, 5)); setCity(''); }}
+                  keyboardType="number-pad"
+                  maxLength={5}
+                  placeholder="27400"
+                  erreur={showErr[2] && !/^\d{5}$/.test(postalCode) ? '5 chiffres' : ''}
+                  style={{ width: 118 }}
+                />
+                {/* Un vrai champ : quand la recherche de communes tombe, la
+                    ville se saisit a la main. */}
+                <CaseTexte
+                  libelle="Ville"
+                  value={city}
+                  onChangeText={setCity}
+                  placeholder="Louviers"
+                  autoCapitalize="words"
+                  erreur={showErr[2] && /^\d{5}$/.test(postalCode) && !city?.trim() ? 'Ville requise' : ''}
+                  style={{ flex: 1 }}
+                />
+              </View>
+              {cityFetchFailed && !city ? <AideFeuille>Recherche de villes indisponible. Saisis ta ville à la main.</AideFeuille> : null}
+              {/* Les communes ne s affichent que s il faut choisir. */}
+              {citySuggestions.length > 1 && !citySuggestions.includes(city) ? (
+                <View ref={blocVilleRef} collapsable={false} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 8 }}>
+                  {citySuggestions.map((c) => (
+                    <TouchableOpacity
+                      key={c}
+                      onPress={() => setCity(c)}
+                      style={{ height: 34, justifyContent: 'center', paddingHorizontal: 13, borderRadius: 999, backgroundColor: '#F3EEFF' }}
+                    >
+                      <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 12.5, color: V.texte }}>{c}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ) : null}
 
-              <TitreSection>Épreuves</TitreSection>
+              <TitreFeuille>Épreuves</TitreFeuille>
               {distances.map((d, idx) => (
-                <BlocEpreuve
+                <EpreuveLigne
                   key={idx}
+                  premiere={idx === 0}
+                  numero={idx + 1}
+                  ouverte={epOuverte === idx}
+                  onToggle={() => { Keyboard.dismiss(); setEpOuverte(o => (o === idx ? -1 : idx)); }}
                   titre={titreEpreuve(d)}
-                  type={d.type || ''}
-                  types={types}
-                  libelleType={displayEventType}
-                  onType={(t) => updateDistance(idx, 'type', t)}
+                  detail={[d.time, d.elevation ? `D+ ${d.elevation} m` : ''].filter(Boolean).join(' · ')}
+                  couleur={d.type ? colorForType(d.type) : null}
                   erreur={showErr[1] && idx === 0 && !d.type ? 'Choisis le type de ta première épreuve' : ''}
+                  types={types}
+                  type={d.type || ''}
+                  libelleType={displayEventType}
+                  couleurType={colorForType}
+                  onType={(t) => updateDistance(idx, 'type', t)}
                   nom={d.label || ''}
                   onNom={(v) => updateDistance(idx, 'label', v.slice(0, 40))}
                   km={String(d.km || '')}
@@ -7067,140 +7024,103 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   onHeure={() => { Keyboard.dismiss(); setTimePickerIdx(idx); }}
                   elevation={String(d.elevation || '')}
                   onElevation={(v) => updateDistance(idx, 'elevation', v.replace(/\D/g, '').slice(0, 5))}
-                  onRetirer={() => removeDistance(idx)}
+                  onRetirer={() => { removeDistance(idx); setEpOuverte(-1); }}
                 />
               ))}
-              <Bloc>
-                <AjouterEpreuve onPress={addDistance} />
-              </Bloc>
+              <TouchableOpacity onPress={() => { setEpOuverte(distances.length); addDistance(); }} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 }}>
+                <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.primary }}>+ Ajouter une épreuve</Text>
+              </TouchableOpacity>
 
-              <PlusTard ouvert={tardOuvert || tardForce} onPress={() => setTardOuvert(v => !v)} />
-              {(tardOuvert || tardForce) ? (
-              <>
-              <TitreSection>Contact</TitreSection>
-              <Bloc>
-                <Ligne
-                  libelle="Email privé"
-                  manque={showErr[3] && !emailAdminFormat}
-                  erreur={showErr[3] && !emailAdminFormat ? 'Email invalide' : ''}
-                  aide="Pour la validation de ton event. Jamais affiché."
-                >
-                  <Champ
-                    value={contactAdmin}
-                    onChangeText={setContactAdmin}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    placeholder="toi@monclub.fr"
-                    accessibilityLabel="Email privé"
-                    manque={showErr[3] && !emailAdminFormat}
-                  />
-                </Ligne>
-                <Ligne libelle="Email" erreur={showErr[3] && contact?.trim() && !emailPublicFormat ? 'Email invalide' : ''}>
-                  <Champ
-                    value={contact}
-                    onChangeText={setContact}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    placeholder="contact@monevent.fr"
-                    accessibilityLabel="Email de contact"
-                    manque={!!(showErr[3] && contact?.trim() && !emailPublicFormat)}
-                  />
-                </Ligne>
-                <Ligne libelle="Téléphone">
-                  <Champ value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="Facultatif" accessibilityLabel="Téléphone" />
-                </Ligne>
-                <Ligne libelle="Site web">
-                  <Champ
-                    value={website}
-                    onChangeText={setWebsite}
-                    keyboardType="url"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    placeholder="Facultatif"
-                    accessibilityLabel="Site web"
-                  />
-                </Ligne>
-              </Bloc>
-              <Pied erreur={showErr[3] && !hasPublicContact}>
-                Email, téléphone ou site : au moins un s'affiche sur la page de l'event.
-              </Pied>
-
-              <TitreSection>Page de l'event</TitreSection>
-              <Bloc>
-                <Ligne libelle="Participants">
-                  <Champ
-                    value={estimatedParticipants}
-                    onChangeText={(v) => setEstimatedParticipants(v.replace(/\D/g, '').slice(0, 6))}
-                    keyboardType="number-pad"
-                    placeholder="500"
-                    accessibilityLabel="Participants estimés"
-                  />
-                </Ligne>
-                <Ligne libelle="Adresse">
-                  <Champ value={address} onChangeText={setAddress} placeholder="Lieu de départ" accessibilityLabel="Adresse de départ" autoCapitalize="sentences" />
-                </Ligne>
-                <Ligne seule>
-                  <Champ
-                    value={message}
-                    onChangeText={setMessage}
-                    multiline
-                    placeholder="Description : parcours, ambiance, ce qu'il faut savoir avant de venir"
-                    accessibilityLabel="Description"
-                    autoCapitalize="sentences"
-                  />
-                </Ligne>
-                <Ligne libelle="Couverture" aide="Format paysage : tu la cadres juste après.">
-                  <TouchableOpacity
-                    onPress={pickAndUploadCover}
-                    disabled={coverBusy}
-                    activeOpacity={0.7}
-                    accessibilityRole="button"
-                    accessibilityLabel={apercuCover ? "Changer l'image de couverture" : 'Choisir une image de couverture'}
-                    style={[cadreChamp(false), { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }]}
-                  >
-                    {coverBusy ? (
-                      <ActivityIndicator size="small" color={C.orga} />
-                    ) : apercuCover ? (
-                      <ExpoImage source={{ uri: apercuCover }} style={{ width: 56, height: 28, borderRadius: 6 }} contentFit="cover" />
-                    ) : null}
-                    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: 'Montserrat', fontSize: 15, color: apercuCover ? C.orga : V.placeholder }}>
-                      {apercuCover ? "Changer l'image" : 'Choisir une image'}
-                    </Text>
-                  </TouchableOpacity>
-                </Ligne>
-                {!isEdit ? (
-                  <Ligne
-                    libelle="Code PIN"
-                    manque={pinManque}
-                    erreur={pinManque ? `Le code PIN doit être composé de ${pinLen} chiffres` : ''}
-                    aide={`${pinLen} chiffres à transmettre à tes photographes le jour J. Ils l'utiliseront pour se connecter à ton event sur l'app Will.`}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Champ
-                        value={password}
-                        onChangeText={(v) => setPassword(v.replace(/\D/g, '').slice(0, pinLen))}
-                        keyboardType="number-pad"
-                        maxLength={pinLen}
-                        accessibilityLabel="Code PIN photographe"
-                        manque={pinManque}
-                        style={{ flex: 1, fontFamily: 'Montserrat-SemiBold', letterSpacing: 3 }}
-                      />
-                      <TouchableOpacity
-                        onPress={() => setPassword(generateRandomPin(pinLen))}
-                        hitSlop={8}
-                        accessibilityRole="button"
-                        style={{ height: 38, paddingHorizontal: 8, justifyContent: 'center' }}
-                      >
-                        <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.orga }}>Générer</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </Ligne>
+              <TitreFeuille>Plus tard si tu veux</TitreFeuille>
+              <AideFeuille>Ces infos servent à envoyer ton event en validation. Tu peux les remplir maintenant, ou depuis ton espace.</AideFeuille>
+              <CaseTexte
+                libelle="Participants, environ"
+                value={estimatedParticipants}
+                onChangeText={(v) => setEstimatedParticipants(v.replace(/\D/g, '').slice(0, 6))}
+                keyboardType="number-pad"
+                placeholder="500"
+              />
+              <CaseTexte
+                libelle="Description"
+                value={message}
+                onChangeText={setMessage}
+                multiline
+                placeholder="Parcours, ambiance, ce qu'il faut savoir avant de venir"
+                autoCapitalize="sentences"
+              />
+              <TouchableOpacity
+                onPress={pickAndUploadCover}
+                disabled={coverBusy}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={apercuCover ? "Changer la photo de couverture" : 'Choisir une photo de couverture'}
+                style={{ height: 84, borderRadius: 14, backgroundColor: '#F3EEFF', alignItems: 'center', justifyContent: 'center', marginBottom: 8, overflow: 'hidden' }}
+              >
+                {apercuCover ? (
+                  <ExpoImage source={{ uri: apercuCover }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: 0.35 }} contentFit="cover" />
                 ) : null}
-              </Bloc>
-              </>
+                {coverBusy ? <ActivityIndicator size="small" color={C.orga} /> : (
+                  <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: V.texte }}>
+                    {apercuCover ? 'Changer la photo de couverture' : '+ Photo de couverture'}
+                  </Text>
+                )}
+              </TouchableOpacity>
+              <CaseTexte libelle="Adresse du départ" value={address} onChangeText={setAddress} placeholder="Facultatif" autoCapitalize="sentences" />
+
+              <TitreFeuille>Contact public</TitreFeuille>
+              <AideFeuille>Visible par les coureurs sur la page de l'event. Un seul suffit.</AideFeuille>
+              <CaseTexte
+                libelle="Email"
+                value={contact}
+                onChangeText={setContact}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="contact@monevent.fr"
+                erreur={showErr[3] && contact?.trim() && !emailPublicFormat ? 'Email invalide' : ''}
+              />
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <CaseTexte libelle="Téléphone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="Facultatif" style={{ flex: 1 }} />
+                <CaseTexte libelle="Site web" value={website} onChangeText={setWebsite} keyboardType="url" autoCapitalize="none" autoCorrect={false} placeholder="Facultatif" style={{ flex: 1 }} />
+              </View>
+              <CaseTexte
+                libelle="Email privé"
+                value={contactAdmin}
+                onChangeText={setContactAdmin}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="toi@monclub.fr"
+                aide="Pour te joindre au sujet de la validation. Jamais affiché."
+                erreur={showErr[3] && contactAdmin?.trim() && !emailAdminFormat ? 'Email invalide' : ''}
+              />
+
+              {!isEdit ? (
+                <>
+                  <TitreFeuille>Code photographes</TitreFeuille>
+                  <AideFeuille>À donner à tes photographes le jour J : ils l'utilisent pour se connecter à ton event dans l'app.</AideFeuille>
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+                    <CaseTexte
+                      libelle={`Code à ${pinLen} chiffres`}
+                      value={password}
+                      onChangeText={(v) => setPassword(v.replace(/\D/g, '').slice(0, pinLen))}
+                      keyboardType="number-pad"
+                      maxLength={pinLen}
+                      erreur={pinManque ? `${pinLen} chiffres` : ''}
+                      style={{ flex: 1 }}
+                      inputStyle={{ letterSpacing: 4 }}
+                    />
+                    <TouchableOpacity
+                      onPress={() => setPassword(generateRandomPin(pinLen))}
+                      accessibilityRole="button"
+                      style={{ height: 54, paddingHorizontal: 14, borderRadius: 14, backgroundColor: C.orga, justifyContent: 'center' }}
+                    >
+                      <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 13, color: '#fff' }}>Générer</Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
               ) : null}
+
 
               {/* Le compte arrive apres l event, et seulement si l orga
                   coche : meme ordre que sur le site. */}
@@ -7391,27 +7311,22 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
 
             {/* Un seul geste, en bas, sur son propre socle : sans filet, la
                 derniere ligne du formulaire passait sous le bouton. */}
-            <View style={{ borderTopWidth: 1, borderTopColor: '#efeaf8', paddingTop: 14, paddingHorizontal: 22, paddingBottom: 22 }}>
+            <View style={{ borderTopWidth: 1, borderTopColor: '#F1EDF9', paddingTop: 12, paddingHorizontal: 14, paddingBottom: 22 }}>
             {/* Une seule page, comme le modal du site : on voit tout ce
                 qu on doit remplir, et le pouce fait le reste. */}
 
-            <TouchableOpacity
+            <BoutonWill
               onPress={trySubmit}
               disabled={busy}
-              style={{ paddingVertical: 15, borderRadius: 14, alignItems: 'center', backgroundColor: C.orga, opacity: busy ? 0.6 : 1 }}
-            >
-              {busy ? <ActivityIndicator color="#fff" /> : (
-                <Text style={{ color: '#fff', fontSize: 16, fontFamily: 'Montserrat-SemiBold' }}>
-                  {besoinCompte && gateCompte
+              busy={busy}
+              libelle={besoinCompte && gateCompte
                     ? (modeCompte === 'existing'
                         ? (eventComplet ? 'Me connecter et envoyer' : 'Me connecter et créer mon event')
                         : modeCompte === 'new'
                           ? (eventComplet ? 'Créer mon compte et envoyer' : 'Créer mon compte et mon event')
                           : 'Continuer')
                     : (eventComplet ? 'Envoyer mon event' : 'Créer mon event')}
-                </Text>
-              )}
-            </TouchableOpacity>
+            />
             <Text style={{ fontFamily: 'Montserrat', color: C.textSoft, fontSize: 11, textAlign: 'center', marginTop: 8, lineHeight: lh(11, 16, 'Montserrat') }}>
               {eventComplet
                 ? "L'équipe Will valide ton event sous 24 h."
