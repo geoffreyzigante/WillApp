@@ -26,7 +26,7 @@ import {
 } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { C, colorForType, couleurValide } from '../../constants/colors';
+import { C, colorForType } from '../../constants/colors';
 import { API_URL } from '../../constants/api';
 import { lh, MARGE_HAUT_FEUILLE } from '../../constants/typo';
 import { EVENT_TYPES, displayEventType, formatDateForForm, isoJourLocal } from '../../utils/format';
@@ -38,7 +38,7 @@ import {
   V, Bloc, Ligne, LigneEpreuve, Champ, ChampBouton, TitreSection, Pied, AjouterEpreuve,
 } from '../formLignes';
 import { BoutonRetour } from '../BoutonRetour';
-import { CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, useSuggestionsVille, PastillesVilles, Nuancier, IconePhoto } from '../formLignes';
+import { CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, useSuggestionsVille, PastillesVilles, IconePhoto } from '../formLignes';
 
 // ── Lecture / ecriture, memes regles que le web ─────────────────────────
 // "Louviers (27400)" -> { ville, cp }
@@ -236,8 +236,6 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
   const [email, setEmail] = useState(ev.contact || '');
   const [description, setDescription] = useState(ev.message || '');
   const [cover, setCover] = useState(ev.cover_image || '');
-  // Couleur de la fiche : '' = selon le type.
-  const [couleur, setCouleur] = useState(couleurValide(ev.color));
   const [coverBusy, setCoverBusy] = useState(false);
   const [cropAsset, setCropAsset] = useState(null);
 
@@ -541,12 +539,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
     valider.distances(suivantes);
     // Le type de l event suit celui de la premiere epreuve : il donne sa
     // couleur a la carte et sert aux filtres de la liste publique.
-    // La couleur au choix ne vaut que pour « Autre » : ailleurs, le type decide.
-    if (i === 0 && t !== type) {
-      setType(t);
-      if (t !== 'autre' && couleur) { setCouleur(''); enregistrer({ event_type: t, color: '' }); }
-      else enregistrer({ event_type: t });
-    }
+    if (i === 0 && t !== type) { setType(t); enregistrer({ event_type: t }); }
   };
   const ajouterCourse = () => {
     const k = nouvelleCle();
@@ -598,7 +591,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
             ville={ville.trim() ? `${ville.trim()}${/^\d{5}$/.test(cp) ? ` (${cp.slice(0, 2)})` : ''}` : ''}
             typeLibelle={type ? displayEventType(type) : ''}
             types={[...new Set([type, ...courses.map(typeDe)].filter(t => t && t !== 'autre').map(t => displayEventType(t)))]}
-            teinte={(type === 'autre' && couleur) || (type ? colorForType(type) : null)}
+            teinte={type ? colorForType(type) : null}
             cover={cover || null}
             onFermer={fermer}
             note={etatTexte}
@@ -751,7 +744,6 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
               titre={raceTitle(c)}
               detail={[c.time ? `Départ ${String(c.time).replace(':', 'h')}` : '', c.elevation ? `D+ ${c.elevation} m` : ''].filter(Boolean).join(' · ')}
               couleur={typeDe(c) ? colorForType(typeDe(c)) : null}
-              sousTypes={i === 0 && type === 'autre' ? <Nuancier valeur={couleur} onChange={(v) => { setCouleur(v); enregistrer({ color: v }); }} /> : null}
               types={EVENT_TYPES}
               type={typeDe(c)}
               libelleType={displayEventType}

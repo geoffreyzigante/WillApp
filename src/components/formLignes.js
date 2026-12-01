@@ -16,7 +16,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
-import { C, COULEURS_EVENT } from '../constants/colors';
+import { C } from '../constants/colors';
 import { lh } from '../constants/typo';
 import { Icon } from './Icon';
 import { T } from '../constants/tokens';
@@ -640,7 +640,6 @@ export function EpreuveLigne({
   premiere, ouverte, onToggle, titre, numero, detail, couleur, erreur,
   types, type, libelleType, couleurType, onType,
   nom, onNom, km, onKm, time, onHeure, elevation, onElevation, onRetirer, onBlur,
-  sousTypes,
 }) {
   // Corbeille : une epreuve remplie demande « Retirer ? » avant de partir.
   const [aConfirmer, setAConfirmer] = useState(false);
@@ -713,8 +712,6 @@ export function EpreuveLigne({
               );
             })}
           </View>
-          {/* Sous les types : le nuancier de la 1re epreuve quand elle est « Autre ». */}
-          {sousTypes || null}
           {erreur ? <AideFeuille erreur>{erreur}</AideFeuille> : null}
           {type === 'autre' ? (
             <CaseTexte libelle="Type d'épreuve" value={nom} onChangeText={onNom} onBlur={onBlur} placeholder="Canicross" autoCapitalize="sentences" maxLength={40} />
@@ -770,32 +767,6 @@ export function PastillesVilles({ items, onChoisir }) {
           <Text style={{ fontFamily: 'Montserrat-Medium', fontSize: 12, color: '#8D87A1' }}>{it.cp}</Text>
         </TouchableOpacity>
       ))}
-    </View>
-  );
-}
-
-// Nuancier Will, discret : neuf petits points sous le bouton « Autre » de la
-// 1re epreuve. Retoucher le point choisi le retire (valeur '' = couleur du type).
-export function Nuancier({ valeur, onChange }) {
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingHorizontal: 2, marginTop: -4, marginBottom: 10 }}>
-      {COULEURS_EVENT.map((c) => {
-        const actif = (valeur || '') === c;
-        return (
-          <TouchableOpacity
-            key={c}
-            onPress={() => onChange(actif ? '' : c)}
-            activeOpacity={0.8}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={`Couleur ${c}`}
-            accessibilityState={{ selected: actif }}
-            style={{ padding: 2, borderRadius: 999, borderWidth: 1.5, borderColor: actif ? V.texte : 'transparent' }}
-          >
-            <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: c, opacity: actif ? 1 : 0.55 }} />
-          </TouchableOpacity>
-        );
-      })}
     </View>
   );
 }

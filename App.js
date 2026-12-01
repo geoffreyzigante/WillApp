@@ -251,7 +251,7 @@ import {
   V, Bloc, Ligne, LigneEpreuve, Champ, ChampBouton, TitreSection, Pied, AjouterEpreuve, cadreChamp,
   FicheApercu, BlocEpreuve, PlusTard,
   CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, BoutonWill,
-  useSuggestionsVille, PastillesVilles, Nuancier, IconePhoto,
+  useSuggestionsVille, PastillesVilles, IconePhoto,
 } from './src/components/formLignes';
 import { Haptics } from './src/services/haptics';
 import { PhotoCell, PhotoGrid, PhotoGridItem } from './src/components/PhotoGrid';
@@ -6167,8 +6167,6 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
   // Sert a afficher la carte / bouton Itineraire cote coureur dans EventDetail.
   // Distinct du "location" (ville/CP) qui sert pour les listes.
   const [address, setAddress] = useState('');
-  // Couleur de la fiche : '' = selon le type.
-  const [eventColor, setEventColor] = useState('');
   // 2026-06-25 : flag listed (default true). False = event masque des listes
   // publiques (annuaire vitrine, /public-events) mais reste accessible par
   // lien direct + visible par les coureurs deja consentis.
@@ -6718,8 +6716,6 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
         address: address.trim(),
         listed,
         event_type: eventType,
-        // La couleur au choix ne vaut que pour « Autre ».
-        color: eventType === 'autre' ? eventColor : '',
         website,
         estimated_participants: estimatedParticipants ? Number(estimatedParticipants) : null,
         message: message.trim(),
@@ -6923,7 +6919,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
             ville={city?.trim() ? `${city.trim()}${/^\d{5}$/.test(postalCode) ? ` (${postalCode.slice(0, 2)})` : ''}` : ''}
             typeLibelle={eventType ? displayEventType(eventType) : ''}
             types={[...new Set(distances.map(d => d.type).filter(t => t && t !== 'autre').map(t => displayEventType(t)))]}
-            teinte={(eventType === 'autre' && eventColor) || (eventType ? colorForType(eventType) : null)}
+            teinte={eventType ? colorForType(eventType) : null}
             cover={apercuCover || null}
             faits={[!!name?.trim(), dateOk, !!city?.trim(), !!eventType]}
             onFermer={fermerAvecGarde}
@@ -7047,7 +7043,6 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   titre={titreEpreuve(d)}
                   detail={[d.time ? `Départ ${String(d.time).replace(':', 'h')}` : '', d.elevation ? `D+ ${d.elevation} m` : ''].filter(Boolean).join(' · ')}
                   couleur={d.type ? colorForType(d.type) : null}
-                  sousTypes={idx === 0 && d.type === 'autre' ? <Nuancier valeur={eventColor} onChange={setEventColor} /> : null}
                   erreur={showErr[1] && idx === 0 && !d.type ? 'Choisissez le type de votre première épreuve' : ''}
                   types={types}
                   type={d.type || ''}

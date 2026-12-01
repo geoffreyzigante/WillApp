@@ -77,9 +77,9 @@ export const TYPE_COLORS = {
   vtt: '#EC4899',
   marche: '#EAB308',
   // Palette decorative TYPE_COLORS, distincte du C.error semantique
-  // (UI-09). "autre" garde son rouge dedie #EF4444 ; n est pas une
+  // (UI-09). "autre" porte le violet de la charte #7B2FFF (1er dec. 2026 ; avant : rouge #EF4444) ; n est pas une
   // signalisation d erreur mais une categorie event_type non classifiee.
-  autre: '#EF4444',
+  autre: '#7B2FFF',
 };
 
 export const colorForType = (eventType) => {
