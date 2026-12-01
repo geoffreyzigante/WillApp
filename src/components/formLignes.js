@@ -725,6 +725,50 @@ export function EpreuveLigne({
   );
 }
 
+// Suggestions de communes en tapant la ville : meme route /villes que le
+// site et l espace orga. Choisir une pastille remplit ville ET code postal.
+export function useSuggestionsVille(apiUrl) {
+  const [resultats, setResultats] = useState([]);
+  const minuteur = useRef(null);
+  const jeton = useRef(0);
+  useEffect(() => () => clearTimeout(minuteur.current), []);
+  const vider = () => { clearTimeout(minuteur.current); jeton.current += 1; setResultats([]); };
+  const chercher = (texte) => {
+    clearTimeout(minuteur.current);
+    const q = String(texte || '').trim();
+    const moi = ++jeton.current;
+    if (q.length < 2) { setResultats([]); return; }
+    minuteur.current = setTimeout(() => {
+      fetch(`${apiUrl}/villes?q=${encodeURIComponent(q)}&limite=8`)
+        .then(r => (r.ok ? r.json() : { villes: [] }))
+        .then((d) => {
+          if (moi !== jeton.current) return;
+          setResultats((d?.villes || []).map(c => ({ nom: c.nom, cp: (c.codesPostaux || [])[0] || '' })).filter(it => it.cp));
+        })
+        .catch(() => { if (moi === jeton.current) setResultats([]); });
+    }, 220);
+  };
+  return { resultats, chercher, vider };
+}
+export function PastillesVilles({ items, onChoisir }) {
+  if (!items?.length) return null;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 8 }}>
+      {items.map((it) => (
+        <TouchableOpacity
+          key={`${it.nom}-${it.cp}`}
+          onPress={() => onChoisir(it)}
+          accessibilityRole="button"
+          style={{ height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, borderRadius: 999, backgroundColor: LAVANDE, maxWidth: '100%' }}
+        >
+          <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: 'Montserrat-SemiBold', fontSize: 12.5, color: V.texte }}>{it.nom}</Text>
+          <Text style={{ fontFamily: 'Montserrat-Medium', fontSize: 12, color: '#8D87A1' }}>{it.cp}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
 // Bouton Will : la pilule et son carre fleche.
 export function BoutonWill({ libelle, onPress, disabled, busy }) {
   return (

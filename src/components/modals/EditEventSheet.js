@@ -38,7 +38,7 @@ import {
   V, Bloc, Ligne, LigneEpreuve, Champ, ChampBouton, TitreSection, Pied, AjouterEpreuve,
 } from '../formLignes';
 import { BoutonRetour } from '../BoutonRetour';
-import { CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne } from '../formLignes';
+import { CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, useSuggestionsVille, PastillesVilles } from '../formLignes';
 
 // ── Lecture / ecriture, memes regles que le web ─────────────────────────
 // "Louviers (27400)" -> { ville, cp }
@@ -222,6 +222,8 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
   const [cp, setCp] = useState(lieu.cp);
   const [ville, setVille] = useState(lieu.ville);
   const [villes, setVilles] = useState([]);
+  // Suggestions en tapant la ville (nom + code postal).
+  const rechercheVille = useSuggestionsVille(API_URL);
   const [dateDebut, setDateDebut] = useState(ev.event_date || '');
   const [dateFin, setDateFin] = useState(ev.event_date_end && ev.event_date_end !== ev.event_date ? ev.event_date_end : '');
   const [heure, setHeure] = useState(heureHHMM(ev.start_time));
@@ -634,7 +636,10 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
             <CaseTexte
               libelle="Ville"
               value={ville}
-              onChangeText={setVille}
+              onChangeText={(v) => { setVille(v); rechercheVille.chercher(v); }}
+              // Sans correction automatique : iOS remplaçait « Louviers » choisi par « Loïc ».
+              autoCorrect={false}
+              spellCheck={false}
               onBlur={valider.location}
               placeholder="Louviers"
               autoCapitalize="words"
@@ -644,7 +649,17 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
           {lieuErreur ? <AideFeuille erreur>{lieuErreur}</AideFeuille> : null}
           {/* Les communes ne s affichent que s il faut choisir : une ville deja
               valide (Louviers pour 27400) n affiche plus les 30 communes. */}
-          {villes.length > 1 && !villes.includes(ville) ? (
+          <PastillesVilles
+            items={rechercheVille.resultats}
+            onChoisir={(it) => {
+              rechercheVille.vider();
+              setCp(it.cp);
+              setVille(it.nom);
+              const loc = `${it.nom} (${it.cp})`;
+              if (loc !== sauve.current.location) enregistrer({ location: loc });
+            }}
+          />
+          {!rechercheVille.resultats.length && villes.length > 1 && !villes.includes(ville) ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 8 }}>
               {villes.map((v) => (
                 <TouchableOpacity

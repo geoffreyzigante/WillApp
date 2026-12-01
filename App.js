@@ -251,6 +251,7 @@ import {
   V, Bloc, Ligne, LigneEpreuve, Champ, ChampBouton, TitreSection, Pied, AjouterEpreuve, cadreChamp,
   FicheApercu, BlocEpreuve, PlusTard,
   CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, BoutonWill,
+  useSuggestionsVille, PastillesVilles,
 } from './src/components/formLignes';
 import { Haptics } from './src/services/haptics';
 import { PhotoCell, PhotoGrid, PhotoGridItem } from './src/components/PhotoGrid';
@@ -6155,6 +6156,8 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
   const [postalCode, setPostalCode] = useState('');
   const [city, setCity] = useState('');
   const [citySuggestions, setCitySuggestions] = useState([]);
+  // Suggestions en tapant la ville (nom + code postal).
+  const rechercheVille = useSuggestionsVille(API_URL);
   // Audit B12b / UI-10 — geo.api.gouv.fr KO/timeout/sans match -> fallback saisie manuelle.
   const [cityFetchFailed, setCityFetchFailed] = useState(false);
   const [eventType, setEventType] = useState('');
@@ -6962,7 +6965,10 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   libelle="Ville"
                   refChamp={refVille}
                   value={city}
-                  onChangeText={setCity}
+                  onChangeText={(v) => { setCity(v); rechercheVille.chercher(v); }}
+                  // Sans correction automatique : iOS remplaçait « Louviers » choisi par « Loïc ».
+                  autoCorrect={false}
+                  spellCheck={false}
                   placeholder="Louviers"
                   autoCapitalize="words"
                   erreur={showErr[2] && /^\d{5}$/.test(postalCode) && !city?.trim() ? 'Ville requise' : ''}
@@ -6970,8 +6976,13 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                 />
               </View>
               {cityFetchFailed && !city ? <AideFeuille>Recherche de villes indisponible. Saisis ta ville à la main.</AideFeuille> : null}
+              {/* En tapant la ville : des communes avec leur code postal. */}
+              <PastillesVilles
+                items={rechercheVille.resultats}
+                onChoisir={(it) => { rechercheVille.vider(); setPostalCode(it.cp); setCity(it.nom); }}
+              />
               {/* Les communes ne s affichent que s il faut choisir. */}
-              {citySuggestions.length > 1 && !citySuggestions.includes(city) ? (
+              {!rechercheVille.resultats.length && citySuggestions.length > 1 && !citySuggestions.includes(city) ? (
                 <View ref={blocVilleRef} collapsable={false} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 8 }}>
                   {citySuggestions.map((c) => (
                     <TouchableOpacity
