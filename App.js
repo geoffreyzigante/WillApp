@@ -10294,6 +10294,7 @@ function App() {
         onOpenAuthLogin={() => { setAuthInitialMode('login'); setAuthModalVisible(true); }}
         onOpenAuthSignup={() => { setAuthInitialMode('register'); setAuthModalVisible(true); }}
         onViewSelfie={() => { setSelfieViewerFrom('menu'); setSelfieViewer(true); }}
+        onTakeSelfie={() => requireAuth(ouvrirSelfieModal)}
         contenuMasque={profileMenu || organizerProfileMenu}
       >
         {/* iOS refuse d afficher un <Modal> presente au-dessus d un autre

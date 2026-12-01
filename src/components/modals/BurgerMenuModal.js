@@ -121,6 +121,8 @@ export function BurgerMenuModal({
   onOpenAuthLogin,
   onOpenAuthSignup,
   onViewSelfie,
+  // Sans selfie, l avatar mene a la prise du selfie.
+  onTakeSelfie,
   // Vrai quand un tiroir "compte" est pose par-dessus : les lignes du menu
   // s effacent alors doucement dessous au lieu d etre coupees net.
   contenuMasque = false,
@@ -326,9 +328,15 @@ export function BurgerMenuModal({
                     desormais — avant il flottait a droite de deux lignes de
                     texte sans appartenir a l une ni a l autre. */}
                 <GrainViolet fleur={{ taille: 220, droite: -60, haut: -90 }} style={styles.hero} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
+                  {/* L avatar veut dire « moi » : il ouvre Mon compte, comme chez
+                      Google, Apple et Facebook (decision du 1er dec.). L image
+                      en grand reste a un appui, par « Voir » dans Mon compte.
+                      Sans selfie, la seule chose utile est d en prendre un. */}
                   <TouchableOpacity
-                    onPress={selfieUri ? fire(onViewSelfie) : empiler(onOpenAccount)}
+                    onPress={selfieUri ? empiler(onOpenAccount) : (onTakeSelfie ? fire(onTakeSelfie) : empiler(onOpenAccount))}
                     activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel={selfieUri ? 'Ouvrir mon compte' : 'Prendre mon selfie'}
                     style={styles.heroAvatarWrap}
                   >
                     <View style={styles.heroAvatar}>
