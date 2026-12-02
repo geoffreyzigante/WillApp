@@ -8315,7 +8315,22 @@ function App() {
     apresMenuRef.current = suite;
     setProfileMenu(false); setOrganizerProfileMenu(false); setBurgerMenu(false);
   };
-  const ouvrirSelfieModal = useMemo(() => Object.assign(() => setSelfieModal(true), { estSelfie: true }), []);
+  // Lu par les rappels a dependances vides.
+  const runnerSessionRef = useRef(runnerSession);
+  runnerSessionRef.current = runnerSession;
+  // Un organisateur porte le role coureur sans avoir donne sa date de
+  // naissance : elle est demandee avant son premier selfie, comme sur le site.
+  const ouvrirSelfieModal = useMemo(() => Object.assign(() => {
+    const profil = runnerSessionRef.current?.profile;
+    if (profil && Array.isArray(profil.roles) && profil.roles.includes('organizer') && !profil.dateOfBirth) {
+      Alert.alert('Ta date de naissance', 'Avant ton selfie, ajoute-la dans Mon compte.', [
+        { text: 'Plus tard', style: 'cancel' },
+        { text: 'Ouvrir Mon compte', onPress: () => { setBurgerMenu(true); setTimeout(() => setProfileMenu(true), 350); } },
+      ]);
+      return;
+    }
+    setSelfieModal(true);
+  }, { estSelfie: true }), []);
 
   const requireAuth = useCallback((action) => {
     if (runnerSession) {
@@ -8401,9 +8416,36 @@ function App() {
     }
   }, []);
 
+  // Un compte organisateur est aussi un compte coureur : l app ouvre les deux
+  // cotes, comme le site. Sans ca, apres « Lancer mon event » avec un nouveau
+  // compte, l entete et « Mes photos » demandaient de se connecter.
+  const ouvrirCoteCoureur = useCallback(async (jetonOrga) => {
+    if (!jetonOrga || runnerSessionRef.current) return;
+    try {
+      const r = await fetch(`${API_URL}/auth/add-role`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jetonOrga}` },
+        body: JSON.stringify({ role: 'runner', additional_data: {} }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.token) return;
+      const rp = await fetch(`${API_URL}/runner/profile`, { headers: { Authorization: `Bearer ${d.token}` } });
+      const dp = await rp.json().catch(() => ({}));
+      if (!rp.ok || !dp.profile) return;
+      // Une connexion a pu aboutir pendant ces appels : elle a priorite.
+      if (runnerSessionRef.current) return;
+      const session = { token: d.token, profile: dp.profile };
+      setRunnerSession(session);
+      Secure.setItem('@will_runner', JSON.stringify(session)).catch(() => {});
+    } catch (e) {
+      console.warn('[auth] ouverture du cote coureur :', e?.message || e);
+    }
+  }, []);
+
   const handleOrganizerAuthSuccess = useCallback(async (session, enAttenteDirect) => {
     setOrganizerSession(session);
     Secure.setItem('@will_organizer', JSON.stringify(session)).catch(() => {});
+    ouvrirCoteCoureur(session?.token);
     // Un event attendait ce compte : on le soumet maintenant, sans faire
     // ressaisir quoi que ce soit.
     const enAttente = enAttenteDirect || eventEnAttente;
@@ -8478,7 +8520,7 @@ function App() {
       }
     }
     setBottomTab('events');
-  }, [eventEnAttente, atterrirSurEvent]);
+  }, [eventEnAttente, atterrirSurEvent, ouvrirCoteCoureur]);
 
   // Organisateur = un role de plus sur le compte, pas un espace a part. Le
   // coureur connecte a deja prouve son identite : on ajoute le role sans lui
@@ -9081,7 +9123,7 @@ function App() {
     if (r?.status === 400 && r?.error && r.error.toLowerCase().includes('selfie')) {
       rollbackFollow();
       pendingFollowRef.current = eventCode;
-      setSelfieModal(true);
+      ouvrirSelfieModal();
       return;
     }
     // 400 "Aucun visage detecte" → message dedie
