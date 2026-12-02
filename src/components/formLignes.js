@@ -656,9 +656,9 @@ export function EpreuveLigne({
     setAConfirmer(false);
     onRetirer?.();
   };
-  // Epreuve creee (remplie ET refermee) : la carte prend la couleur de son type,
-  // texte blanc. Celle qu on remplit (ouverte) reste lavande.
-  const teintee = !!titre && !ouverte && !!couleur;
+  // Des que le type est choisi, la carte prend sa couleur (texte blanc),
+  // ouverte ou refermee. Sans type, elle reste lavande.
+  const teintee = !!titre && !!couleur;
   return (
     <View style={{ marginBottom: titre ? 8 : 0 }}>
       {/* Epreuve remplie : une carte lavande (rayon 14), titre plus grand,
