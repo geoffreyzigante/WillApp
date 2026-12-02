@@ -722,6 +722,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
           {manquants.has('cover_image') ? <AideFeuille erreur>La photo de couverture est demandée pour la validation.</AideFeuille> : null}
 
           <TitreFeuille>Épreuves</TitreFeuille>
+          <AideFeuille>Commencez par l'épreuve reine : elle donne sa couleur à l'event.</AideFeuille>
           {manquants.has('distances') ? <AideFeuille erreur>Ajoutez au moins une épreuve avec sa distance.</AideFeuille> : null}
           {courses.map((c, i) => (
             <EpreuveLigne

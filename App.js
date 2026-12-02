@@ -7025,6 +7025,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
               </TouchableOpacity>
 
               <TitreFeuille>Épreuves</TitreFeuille>
+              <AideFeuille>Commencez par l'épreuve reine : elle donne sa couleur à l'event.</AideFeuille>
               {distances.map((d, idx) => (
                 <EpreuveLigne
                   key={idx}
