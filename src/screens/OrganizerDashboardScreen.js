@@ -165,7 +165,7 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
     const photos = Math.round(coureurs);
     Alert.alert(
       'Mettre en ligne',
-      `Estimation : ${photos} photos (${photos} participants × 1 poste photo). Vous allez être redirigé vers la page de paiement sécurisée, où le montant s'affiche avant validation. Le prix définitif est régularisé après l'event sur le nombre réel de photos.\n\nPlusieurs postes ou des photographes externes ? Estimez depuis will-app.com/orga.`,
+      `Estimation : ${photos} photos (${photos} participants × 1 poste photo). Vous allez être redirigé vers la page de paiement sécurisée, où le montant s'affiche avant validation. Le prix définitif est régularisé après l'event sur le nombre réel de photos.\n\nPlusieurs postes, des photographes externes ou un code à saisir ? Passez par will-app.com/orga.`,
       [
         { text: 'Annuler', style: 'cancel' },
         { text: 'Continuer', onPress: () => lancerCheckout(e, photos) },

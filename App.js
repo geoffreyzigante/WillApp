@@ -6832,6 +6832,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
         // worker qui verifie la completude. S il refuse, l event reste un
         // brouillon dans l espace de l orga, avec la liste de ce qui manque.
         let brouillon = true;
+        let confirmerEmail = '';
         let manquants = Array.isArray(data?.manquants) ? data.manquants : [];
         if (!isEdit) {
           try {
@@ -6843,6 +6844,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
             });
             const dSub = await sub.json().catch(() => ({}));
             if (sub.ok) { brouillon = false; manquants = []; }
+            else if (dSub?.code === 'EMAIL_A_CONFIRMER') confirmerEmail = dSub.error;
             else if (Array.isArray(dSub?.manquants)) manquants = dSub.manquants;
           } catch (e) {
             console.warn('[create-event] soumission :', e?.message || e);
@@ -6861,7 +6863,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
           // meme destination que le parcours « compte cree au passage », qui
           // finissait lui sur une simple alerte systeme.
           onCreated?.();
-          onCree?.({ code: codeFinal, pin: password, brouillon, manquants, coverFailed });
+          onCree?.({ code: codeFinal, pin: password, brouillon, manquants, coverFailed, confirmerEmail });
         }
       }
     } catch (e) {
@@ -8490,6 +8492,7 @@ function App() {
           // Creer n est pas soumettre : on frappe la porte unique, le worker
           // verifie la completude.
           let brouillon = true;
+          let confirmerEmail = '';
           let manquants = Array.isArray(data.manquants) ? data.manquants : [];
           try {
             const sub = await fetch(`${API_URL}/organizer/event/${codeFinal}/submit`, {
@@ -8498,6 +8501,7 @@ function App() {
             });
             const dSub = await sub.json().catch(() => ({}));
             if (sub.ok) { brouillon = false; manquants = []; }
+            else if (dSub?.code === 'EMAIL_A_CONFIRMER') confirmerEmail = dSub.error;
             else if (Array.isArray(dSub?.manquants)) manquants = dSub.manquants;
           } catch (e) {
             console.warn('[create-event] soumission apres inscription :', e?.message || e);
@@ -8510,6 +8514,7 @@ function App() {
             brouillon,
             manquants,
             coverFailed,
+            confirmerEmail,
           });
           return;
         }

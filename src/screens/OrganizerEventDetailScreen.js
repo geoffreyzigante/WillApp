@@ -217,6 +217,12 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
               const r = await organizerApiFetch(`/organizer/event/${event.code}/submit`, { method: 'POST' });
               if (!r.ok) {
                 const data = await r.json().catch(() => ({}));
+                // Pas un échec : le lien de confirmation vient de partir.
+                if (data.code === 'EMAIL_A_CONFIRMER') {
+                  Alert.alert('Confirmez votre adresse', data.error);
+                  onRefresh?.();
+                  return;
+                }
                 throw new Error(data.error || 'Soumission impossible');
               }
               Alert.alert('Envoyé', 'Votre event est en cours de validation, on revient vers vous sous 24h');
@@ -599,17 +605,20 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
         <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
           {/* Arrivee depuis la creation : le bandeau remplace l ecran de
               confirmation, qui disait ce que cette page dit deja. */}
-          {succes ? (
-            <View style={{ marginHorizontal: 16, marginBottom: 14, borderRadius: 14, backgroundColor: succes.brouillon ? T.couleur.champFond : '#E7F8F0', paddingHorizontal: 16, paddingVertical: 14 }}>
-              <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, color: succes.brouillon ? C.orga : '#047857' }}>
-                {succes.brouillon ? 'Votre event est créé' : 'Votre event est parti en validation'}
+          {succes || event.email_a_confirmer ? (
+            <View style={{ marginHorizontal: 16, marginBottom: 14, borderRadius: 14, backgroundColor: !succes || succes.brouillon ? T.couleur.champFond : '#E7F8F0', paddingHorizontal: 16, paddingVertical: 14 }}>
+              <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, color: !succes || succes.brouillon ? C.orga : '#047857' }}>
+                {succes?.confirmerEmail || event.email_a_confirmer ? 'Plus qu’une étape : confirmez votre adresse'
+                  : succes.brouillon ? 'Votre event est créé' : 'Votre event est parti en validation'}
               </Text>
               <Text style={{ fontFamily: 'Montserrat', fontSize: 13, lineHeight: 19, color: 'rgba(26,20,38,0.65)', marginTop: 4 }}>
-                {succes.brouillon
+                {succes?.confirmerEmail
+                  || (event.email_a_confirmer ? 'Cliquez sur le lien reçu par email : votre event partira en validation.' : null)
+                  || (succes.brouillon
                   ? "Il est dans votre espace, personne ne le voit encore. Complétez-le, puis envoyez-le."
-                  : "L'équipe Will le vérifie sous 24 h. Vous recevrez un email dès que c'est bon."}
+                  : "L'équipe Will le vérifie sous 24 h. Vous recevrez un email dès que c'est bon.")}
               </Text>
-              {succes.coverFailed ? (
+              {succes?.coverFailed ? (
                 <Text style={{ fontFamily: 'Montserrat', fontSize: 12, lineHeight: 17, color: '#b45309', marginTop: 8 }}>
                   L'image de couverture n'a pas pu être envoyée. Vous pouvez la recharger ci-dessous.
                 </Text>
