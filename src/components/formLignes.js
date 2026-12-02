@@ -40,7 +40,7 @@ export const V = {
   filet: '#E4E4E7',
   champ: T.couleur.champFond,
   bord: '#E6E1F2',
-  bordManque: '#E8B4BC',
+  bordManque: '#E6B8B4',
   actif: C.orga,
   focus: T.couleur.champFondActif,
 };
@@ -683,10 +683,10 @@ export function EpreuveLigne({
           hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel="Retirer cette épreuve"
-          style={{ minWidth: 32, height: 32, paddingHorizontal: aConfirmer ? 12 : 8, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: aConfirmer ? (teintee ? 'rgba(255,255,255,0.94)' : 'rgba(194,51,77,0.10)') : 'transparent' }}
+          style={{ minWidth: 32, height: 32, paddingHorizontal: aConfirmer ? 12 : 8, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: aConfirmer ? (teintee ? 'rgba(255,255,255,0.94)' : 'rgba(180,35,24,0.10)') : 'transparent' }}
         >
           {aConfirmer ? (
-            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 13, color: '#C2334D' }}>Retirer ?</Text>
+            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 13, color: '#B42318' }}>Retirer ?</Text>
           ) : (
             <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
               <Path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" stroke={teintee ? 'rgba(255,255,255,0.82)' : '#A9A3BA'} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
