@@ -26,11 +26,6 @@ export const REQUIRED_FIELDS = [
     },
   },
   {
-    id: 'message',
-    label: 'Description',
-    check: (ev) => plein(ev.message),
-  },
-  {
     id: 'cover_image',
     label: 'Image de couverture',
     check: (ev) => plein(ev.cover_image),

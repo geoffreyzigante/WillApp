@@ -6997,19 +6997,11 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
               ) : null}
               <CaseTexte libelle="Adresse du départ" value={address} onChangeText={setAddress} placeholder="Facultatif" autoCapitalize="sentences" />
               <CaseTexte
-                libelle="Participants, environ"
+                libelle="Participants (environ)"
                 value={estimatedParticipants}
                 onChangeText={(v) => setEstimatedParticipants(v.replace(/\D/g, '').slice(0, 6))}
                 keyboardType="number-pad"
                 placeholder="500"
-              />
-              <CaseTexte
-                libelle="Description"
-                value={message}
-                onChangeText={setMessage}
-                multiline
-                placeholder="Parcours, ambiance, ce qu'il faut savoir avant de venir"
-                autoCapitalize="sentences"
               />
               <TouchableOpacity
                 onPress={pickAndUploadCover}

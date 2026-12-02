@@ -691,24 +691,13 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
             </TouchableOpacity>
           ) : null}
           <CaseTexte
-            libelle="Participants, environ"
+            libelle="Participants (environ)"
             value={participants}
             onChangeText={(v) => setParticipants(v.replace(/\D/g, '').slice(0, 6))}
             onBlur={valider.estimated_participants}
             keyboardType="number-pad"
             placeholder="500"
             erreur={manquants.has('estimated_participants') ? 'À renseigner pour la validation' : ''}
-          />
-          <CaseTexte
-            libelle="Description"
-            value={description}
-            onChangeText={setDescription}
-            onBlur={valider.message}
-            multiline
-            maxLength={2000}
-            placeholder="Parcours, ambiance, ce qu'il faut savoir avant de venir"
-            autoCapitalize="sentences"
-            erreur={manquants.has('message') ? 'À renseigner pour la validation' : ''}
           />
           <TouchableOpacity
             onPress={choisirCover}
