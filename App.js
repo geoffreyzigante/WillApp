@@ -6995,7 +6995,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   ))}
                 </View>
               ) : null}
-              <CaseTexte libelle="Adresse du départ" value={address} onChangeText={setAddress} placeholder="Facultatif" autoCapitalize="sentences" />
+              <CaseTexte libelle="Adresse précise" value={address} onChangeText={setAddress} placeholder="Facultatif" autoCapitalize="sentences" />
               <CaseTexte
                 libelle="Participants (environ)"
                 value={estimatedParticipants}

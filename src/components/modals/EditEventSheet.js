@@ -677,7 +677,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
             </View>
           ) : null}
           <CaseTexte
-            libelle="Adresse du départ"
+            libelle="Adresse précise"
             value={adresse}
             onChangeText={setAdresse}
             onBlur={valider.address}

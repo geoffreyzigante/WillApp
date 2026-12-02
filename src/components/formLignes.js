@@ -656,6 +656,9 @@ export function EpreuveLigne({
     setAConfirmer(false);
     onRetirer?.();
   };
+  // Epreuve creee (remplie ET refermee) : la carte prend la couleur de son type,
+  // texte blanc. Celle qu on remplit (ouverte) reste lavande.
+  const teintee = !!titre && !ouverte && !!couleur;
   return (
     <View style={{ marginBottom: titre ? 8 : 0 }}>
       {/* Epreuve remplie : une carte lavande (rayon 14), titre plus grand,
@@ -666,32 +669,32 @@ export function EpreuveLigne({
         accessibilityRole="button"
         accessibilityState={{ expanded: ouverte }}
         style={titre
-          ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 14, paddingRight: 10, borderRadius: 14, backgroundColor: LAVANDE }
+          ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 14, paddingRight: 10, borderRadius: 14, backgroundColor: teintee ? couleur : LAVANDE }
           : { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingHorizontal: 4 }}
       >
-        <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: couleur || '#D5D0E2' }} />
+        {teintee ? null : <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: couleur || '#D5D0E2' }} />}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={titre ? 2 : 1} style={{ fontFamily: 'AVEstiana', fontSize: titre ? 18 : 17, lineHeight: lh(titre ? 18 : 17, titre ? 22 : 23, 'AVEstiana'), color: titre ? V.texte : '#B5B0C3' }}>
+          <Text numberOfLines={titre ? 2 : 1} style={{ fontFamily: 'AVEstiana', fontSize: titre ? 18 : 17, lineHeight: lh(titre ? 18 : 17, titre ? 22 : 23, 'AVEstiana'), color: teintee ? '#fff' : (titre ? V.texte : '#B5B0C3') }}>
             {titre || `Épreuve ${numero}`}
           </Text>
-          {detail ? <Text numberOfLines={1} style={{ fontFamily: 'Montserrat-Medium', fontSize: 13, lineHeight: lh(13, 17, 'Montserrat'), marginTop: 2, color: '#4A4460' }}>{detail}</Text> : null}
+          {detail ? <Text numberOfLines={1} style={{ fontFamily: 'Montserrat-Medium', fontSize: 13, lineHeight: lh(13, 17, 'Montserrat'), marginTop: 2, color: teintee ? '#fff' : '#4A4460' }}>{detail}</Text> : null}
         </View>
         <TouchableOpacity
           onPress={retirer}
           hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel="Retirer cette épreuve"
-          style={{ minWidth: 36, height: 36, paddingHorizontal: 9, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: aConfirmer ? '#C2334D' : 'transparent' }}
+          style={{ minWidth: 36, height: 36, paddingHorizontal: 9, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: aConfirmer ? (teintee ? '#fff' : '#C2334D') : 'transparent' }}
         >
           {aConfirmer ? (
-            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 13, color: '#fff' }}>Retirer ?</Text>
+            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 13, color: teintee ? '#C2334D' : '#fff' }}>Retirer ?</Text>
           ) : (
             <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-              <Path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" stroke="#8D87A1" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+              <Path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" stroke={teintee ? '#fff' : '#8D87A1'} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
             </Svg>
           )}
         </TouchableOpacity>
-        <Text style={{ fontFamily: 'Montserrat', fontSize: 24, lineHeight: lh(24, 28, 'Montserrat'), color: '#8D87A1', transform: [{ rotate: ouverte ? '90deg' : '0deg' }] }}>›</Text>
+        <Text style={{ fontFamily: 'Montserrat', fontSize: 24, lineHeight: lh(24, 28, 'Montserrat'), color: teintee ? '#fff' : '#8D87A1', transform: [{ rotate: ouverte ? '90deg' : '0deg' }] }}>›</Text>
       </TouchableOpacity>
       {ouverte ? (
         <View style={{ paddingTop: titre ? 10 : 0, paddingBottom: 12 }}>
