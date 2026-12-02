@@ -8902,12 +8902,30 @@ function App() {
     );
   }, [runnerSession]);
 
-  // RGPD : suppression définitive du compte coureur (App Store Guideline 5.1.1(v))
+  // Efface du téléphone tout ce qui relève du compte participant. Un seul
+  // compte Will : une suppression, d où qu elle parte, passe par ici.
+  const oublierCompteParticipant = useCallback(async (uid) => {
+    await Promise.all([
+      Secure.removeItem('@will_runner'),
+      Secure.removeItem(BIOMETRIC_CONSENT_KEY),
+      oublierSelfieLocal(),
+      // Caches photos / events connus / suivis / favoris du compte :
+      // le serveur a tout efface, le telephone ne doit rien garder.
+      purgerCachesCoureur(uid, { avecFavoris: true }),
+    ]);
+    setRunnerSession(null);
+    setSelfieUri(null);
+    setFollows([]);
+    setPhotoFavorites([]);
+  }, []);
+  const supprimerDepuisOrgaRef = useRef(null);
+
+  // RGPD : suppression définitive du compte (App Store Guideline 5.1.1(v))
   const deleteRunnerAccount = useCallback(() => {
     if (!runnerSession?.token) return;
     Alert.alert(
       'Supprimer mon compte ?',
-      'Cette action est définitive. Ton selfie, ton profil participant et toutes tes données associées seront supprimés. Tes photos d\'événements ne te seront plus envoyées.',
+      'Cette action est définitive. Tout ton compte Will sera effacé : profil, selfie, événements suivis, favoris, photos personnelles et espace organisateur.',
       [
         { text: 'Annuler', style: 'cancel' },
         { text: 'Supprimer', style: 'destructive', onPress: async () => {
@@ -8915,22 +8933,20 @@ function App() {
             const r = await runnerApiFetch(`/runner/account`, { method: 'DELETE' });
             if (!r.ok) {
               const data = await r.json().catch(() => ({}));
+              // Compte qui porte des events : la confirmation de l espace
+              // organisateur les liste et demande le mot de passe. Délai :
+              // iOS n enchaîne pas deux alertes dans le même instant.
+              if (data.code === 'COMPTE_AVEC_EVENTS' && supprimerDepuisOrgaRef.current) {
+                setTimeout(() => supprimerDepuisOrgaRef.current?.(), 350);
+                return;
+              }
               Alert.alert('Erreur', data.error || 'Impossible de supprimer le compte. Réessaie plus tard.');
               return;
             }
             const uid = runnerSession?.profile?.userId;
-            await Promise.all([
-              Secure.removeItem('@will_runner'),
-              Secure.removeItem(BIOMETRIC_CONSENT_KEY),
-              oublierSelfieLocal(),
-              // Caches photos / events connus / suivis / favoris du compte :
-              // le serveur a tout efface, le telephone ne doit rien garder.
-              purgerCachesCoureur(uid, { avecFavoris: true }),
-            ]);
-            setRunnerSession(null);
-            setSelfieUri(null);
-            setFollows([]);
-            setPhotoFavorites([]);
+            await oublierCompteParticipant(uid);
+            await Secure.removeItem('@will_organizer');
+            setOrganizerSession(null);
             Alert.alert('Compte supprimé', 'Toutes tes données ont été supprimées.');
           } catch (e) {
             Alert.alert('Erreur réseau', 'Vérifie ta connexion et réessaie.');
@@ -8938,14 +8954,27 @@ function App() {
         }},
       ]
     );
-  }, [runnerSession]);
+  }, [runnerSession, runnerApiFetch, oublierCompteParticipant]);
 
-  // RGPD : suppression définitive du compte organisateur + tous ses events
-  const deleteOrganizerAccount = useCallback(() => {
+  // RGPD : suppression définitive du compte, events compris. La confirmation
+  // les nomme.
+  const deleteOrganizerAccount = useCallback(async () => {
     if (!organizerSession?.token) return;
+    let noms = [];
+    try {
+      const r = await organizerApiFetch('/organizer/me');
+      if (r.ok) noms = ((await r.json())?.events || []).map((e) => e.name || e.code);
+    } catch (e) {
+      // Hors ligne : le message général reste vrai sans la liste.
+      if (e?.message === 'Session expirée') return;
+    }
+    const reste = noms.length - 5;
+    const liste = noms.length
+      ? `\n\nÉvénements supprimés avec leurs photos et les galeries des participants :\n• ${noms.slice(0, 5).join('\n• ')}${reste > 0 ? `\n• et ${reste} autre${reste > 1 ? 's' : ''}` : ''}\n\nUn événement déjà payé n'est pas remboursé automatiquement.`
+      : '\n\nVos événements, leurs photos et les galeries des participants seront supprimés.';
     Alert.alert(
-      'Supprimer mon compte organisateur ?',
-      'Cette action est définitive. Votre profil organisateur et TOUS vos événements (photos, métadonnées, données biométriques associées) seront supprimés. Aucun retour en arrière possible.',
+      'Supprimer mon compte ?',
+      `Cette action est définitive. Tout votre compte Will sera effacé : espace organisateur et espace participant (selfie, photos).${liste}`,
       [
         { text: 'Annuler', style: 'cancel' },
         { text: 'Supprimer', style: 'destructive', onPress: () => {
@@ -8957,7 +8986,8 @@ function App() {
         }},
       ]
     );
-  }, [organizerSession]);
+  }, [organizerSession, organizerApiFetch]);
+  supprimerDepuisOrgaRef.current = organizerSession?.token ? deleteOrganizerAccount : null;
 
   const confirmerSuppressionOrga = useCallback(async () => {
     if (suppressionOrgaBusy) return;
@@ -8986,6 +9016,11 @@ function App() {
       setSuppressionOrgaVisible(false);
       setSuppressionOrgaPwd('');
       await Secure.removeItem('@will_organizer');
+      // La session participant du même compte n existe plus côté serveur.
+      const mail = (x) => String(x?.profile?.email || '').toLowerCase();
+      if (mail(runnerSession) && mail(runnerSession) === mail(organizerSession)) {
+        await oublierCompteParticipant(runnerSession?.profile?.userId);
+      }
       setOrganizerSession(null);
       setBottomTab('home');
       Alert.alert('Compte supprimé', 'Toutes vos données et événements ont été supprimés.');
@@ -8996,7 +9031,7 @@ function App() {
     } finally {
       setSuppressionOrgaBusy(false);
     }
-  }, [suppressionOrgaBusy, suppressionOrgaPwd, organizerApiFetch]);
+  }, [suppressionOrgaBusy, suppressionOrgaPwd, organizerApiFetch, runnerSession, organizerSession, oublierCompteParticipant]);
 
   // Espace organisateur ouvert tout seul quand le compte du coureur connecte
   // le porte aussi. Le titulaire du jeton coureur EST le titulaire du compte :
