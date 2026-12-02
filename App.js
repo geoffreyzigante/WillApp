@@ -6464,10 +6464,9 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
 
   // Chaque epreuve porte son type (1er dec.). Une nouvelle epreuve reprend
   // celui de la precedente : « Trail 10 km, Trail 21 km » est le cas courant.
-  const addDistance = () => setDistances(d => {
-    const prec = d.length ? d[d.length - 1].type : '';
-    return [...d, { type: prec && prec !== 'autre' ? prec : '', label: '', label_only: false, km: '', time: '', elevation: '' }];
-  });
+  // Nouvelle epreuve sans type : la couleur de la carte veut dire « type
+  // choisi », elle ne doit pas etre posee d office.
+  const addDistance = () => setDistances(d => [...d, { type: '', label: '', label_only: false, km: '', time: '', elevation: '' }]);
   // Le type de l event est celui de la premiere epreuve : il donne sa couleur
   // a la fiche et sert aux filtres de la liste publique.
   useEffect(() => {

@@ -543,8 +543,9 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
   };
   const ajouterCourse = () => {
     const k = nouvelleCle();
-    const prec = courses.length ? typeDe(courses[courses.length - 1]) : '';
-    setCourses(l => [...l, { _k: k, label: prec && prec !== 'autre' ? displayEventType(prec) : '', label_only: false, km: '', time: '', elevation: '' }]);
+    // Nouvelle epreuve sans type : la couleur de la carte veut dire « type
+    // choisi », elle ne doit pas etre posee d office.
+    setCourses(l => [...l, { _k: k, label: '', label_only: false, km: '', time: '', elevation: '' }]);
     setEpOuverte(k);
   };
 
