@@ -6600,7 +6600,9 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
     // organizer_email, absents pendant une creation avec inscription, donc
     // « il manque l email administratif » s affichait meme rempli, et
     // « Envoyer mon event » etait inatteignable.
-    contact_admin: contactAdmin,
+    // Plus de champ « Email privé » : l email administratif est celui du compte
+    // (session ouverte, ou email saisi pour le creer).
+    contact_admin: contactAdmin || (cEmail || '').trim(),
     contact,
     organizer_email: organizerSession?.profile?.email || '',
     event_date: dateTbd ? '' : isoJourLocal(eventDate),
@@ -7072,17 +7074,8 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                 <CaseTexte libelle="Téléphone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="Facultatif" style={{ flex: 1 }} />
                 <CaseTexte libelle="Site web" value={website} onChangeText={setWebsite} keyboardType="url" autoCapitalize="none" autoCorrect={false} placeholder="Facultatif" style={{ flex: 1 }} />
               </View>
-              <CaseTexte
-                libelle="Email privé"
-                value={contactAdmin}
-                onChangeText={setContactAdmin}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder="vous@monclub.fr"
-                aide="Pour vous joindre au sujet de la validation. Jamais affiché."
-                erreur={showErr[3] && contactAdmin?.trim() && !emailAdminFormat ? 'Email invalide' : ''}
-              />
+              {/* « Email privé » retiré (2 déc. 2026) : il doublonnait l'email du
+                  compte, repris d'office dans contact_admin à l'envoi. */}
 
               {!isEdit ? (
                 <>

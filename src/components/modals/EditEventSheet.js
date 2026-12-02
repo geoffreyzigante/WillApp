@@ -758,7 +758,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
 
           <TitreFeuille>Contact public</TitreFeuille>
           <AideFeuille erreur={contactManque}>
-            {contactManque ? "Renseignez au moins un des trois : les coureurs le voient sur la page de l'event." : "Visible par les coureurs sur la page de l'event. Un seul suffit. Votre email privé reste dans votre compte."}
+            {contactManque ? "Renseignez au moins un des trois : les coureurs le voient sur la page de l'event." : "Visible par les coureurs sur la page de l'event. Un seul suffit. L'email de votre compte n'est jamais affiché."}
           </AideFeuille>
           <CaseTexte
             libelle="Email"
