@@ -8578,6 +8578,24 @@ function App() {
   // OrganizerProfileMenuModal / BurgerMenuModal.
   const compteUnifie = !!runnerSession && !!organizerSession;
 
+  // Jeton réémis après un changement de mot de passe : les anciens sont
+  // révoqués. Un jeton unifié (base64 de « account: », soit YWNjb3Vu…)
+  // renouvelle aussi l autre espace du même compte, qui se retrouvait sinon
+  // déconnecté.
+  const reprendreJeton = useCallback((token, depuis) => {
+    const unifie = String(token).startsWith('YWNjb3Vu');
+    const mail = (s) => String(s?.profile?.email || '').toLowerCase();
+    const autre = unifie && !!mail(runnerSession) && mail(runnerSession) === mail(organizerSession);
+    const maj = (poser, cle) => poser((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, token };
+      Secure.setItem(cle, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+    if (depuis === 'runner' || autre) maj(setRunnerSession, '@will_runner');
+    if (depuis === 'orga' || autre) maj(setOrganizerSession, '@will_organizer');
+  }, [runnerSession, organizerSession]);
+
   // Audit B14 — Factor logoutPhotographer pour qu il puisse etre appele depuis
   // handlePhotographerAuthFailure (parite avec logoutRunner / logoutOrganizer).
   // Le rendu PhotographerScreen.onLogout l utilise aussi.
@@ -10312,16 +10330,7 @@ function App() {
             sont donc des ENFANTS du menu. C est ce qui permet a la carte de
             se poser par-dessus sans que le menu se ferme. */}
         <ProfileMenuModal
-          onTokenRenouvele={(token) => {
-            // Le mot de passe vient de changer : le serveur a coupe les autres
-            // appareils et renvoie un jeton a jour pour celui-ci.
-            setRunnerSession((prev) => {
-              if (!prev) return prev;
-              const next = { ...prev, token };
-              Secure.setItem('@will_runner', JSON.stringify(next)).catch(() => {});
-              return next;
-            });
-          }}
+          onTokenRenouvele={(token) => reprendreJeton(token, 'runner')}
           visible={profileMenu}
           onBack={() => setProfileMenu(false)}
           onClose={() => { setProfileMenu(false); setBurgerMenu(false); }}
@@ -10370,14 +10379,7 @@ function App() {
 
 
         <OrganizerProfileMenuModal
-          onTokenRenouvele={(token) => {
-            setOrganizerSession((prev) => {
-              if (!prev) return prev;
-              const next = { ...prev, token };
-              Secure.setItem('@will_organizer', JSON.stringify(next)).catch(() => {});
-              return next;
-            });
-          }}
+          onTokenRenouvele={(token) => reprendreJeton(token, 'orga')}
           visible={organizerProfileMenu}
           onBack={() => setOrganizerProfileMenu(false)}
           onClose={() => { setOrganizerProfileMenu(false); setBurgerMenu(false); }}

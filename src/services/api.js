@@ -141,6 +141,8 @@ export async function uploadSelfieToR2(uri, userId, runnerToken) {
       face_too_small: "Visage trop petit. Approche-toi de la caméra pour remplir l'ovale.",
       no_face_detected: "Aucun visage détecté. Place ton visage dans l'ovale, en pleine lumière.",
       multiple_faces_detected: "Plusieurs visages détectés. Prends la photo seul.",
+      date_naissance_requise: "Ajoute ta date de naissance dans Mon compte avant d'envoyer ton selfie.",
+      age_insuffisant: "Il faut avoir au moins 13 ans pour utiliser la reconnaissance faciale.",
     };
     const code = payload?.code || payload?.error;
     if (motifs[code]) {
