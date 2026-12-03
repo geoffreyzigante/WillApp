@@ -19,13 +19,6 @@ import { T } from '../../constants/tokens';
 import { authStyles } from '../../constants/formStyles';
 import { lh } from '../../constants/typo';
 
-// Meme calcul que « Mon compte » de l espace orga (AccountModal.js, BillingCard).
-// Deux sources, deux unites : tier_price_cents = montant debite par Stripe
-// (centimes) ; billing_amount = montant saisi par l admin (euros).
-function montantEuros(e) {
-  if (typeof e?.tier_price_cents === 'number') return e.tier_price_cents / 100;
-  return Number(e?.billing_amount || 0);
-}
 const LIENS_LEGAUX = [
   { label: 'CGU', url: 'https://will-app.com/cgu/' },
   { label: 'Politique de confidentialité', url: 'https://will-app.com/confidentialite/' },
@@ -100,8 +93,6 @@ export function OrganizerProfileMenuModal({ visible, onClose, onBack, organizerS
   const [lastName, setLastName] = useState('');
   const [organisation, setOrganisation] = useState('');
   const [telephone, setTelephone] = useState('');
-  // Facturation : total du / regle sur tous les events de l orga, lu a l ouverture.
-  const [totaux, setTotaux] = useState(null);
   const [busy, setBusy] = useState(false);
   const [changingPwd, setChangingPwd] = useState(false);
   const [oldPwd, setOldPwd] = useState('');
@@ -145,27 +136,6 @@ export function OrganizerProfileMenuModal({ visible, onClose, onBack, organizerS
       setTelephone(profile.phone || '');
     }
   }, [editing, profile]);
-
-  useEffect(() => {
-    if (!visible || !organizerApiFetch) return undefined;
-    let annule = false;
-    (async () => {
-      try {
-        const r = await organizerApiFetch('/organizer/my-events');
-        const data = r.ok ? await r.json() : null;
-        if (annule || !Array.isArray(data)) return;
-        let du = 0; let regle = 0; let aCalculer = false;
-        for (const e of data) {
-          const m = montantEuros(e);
-          // Valide, pas encore paye : le montant n existe qu au paiement.
-          if (e.billing_status === 'pending_payment') { du += m; if (!m) aCalculer = true; }
-          else if (e.billing_status === 'paid') regle += m;
-        }
-        setTotaux({ du, regle, aCalculer });
-      } catch { /* hors ligne : les montants restent « — » */ }
-    })();
-    return () => { annule = true; };
-  }, [visible, organizerApiFetch]);
 
   const save = async () => {
     setBusy(true);
@@ -236,11 +206,6 @@ export function OrganizerProfileMenuModal({ visible, onClose, onBack, organizerS
                   <Ligne label="Email" value={profile.email} />
                   <Ligne label="Téléphone" value={profile.phone || 'Non renseigné'} />
                   <Ligne label="Mot de passe" value="••••••••" dernier />
-                </View>
-                <View style={drawer.section}>
-                  <Text style={drawer.secLabel}>Facturation</Text>
-                  <Ligne label="Montant dû" value={!totaux ? '—' : totaux.aCalculer && !totaux.du ? 'Calculé au paiement' : `${Math.round(totaux.du)} €`} />
-                  <Ligne label="Montant réglé" value={totaux ? `${Math.round(totaux.regle)} €` : '—'} dernier />
                 </View>
                 <View style={drawer.section}>
                   <Text style={drawer.secLabel}>Légal</Text>

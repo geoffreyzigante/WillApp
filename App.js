@@ -251,7 +251,7 @@ import {
   V, Bloc, Ligne, LigneEpreuve, Champ, ChampBouton, TitreSection, Pied, AjouterEpreuve, cadreChamp,
   FicheApercu, BlocEpreuve, PlusTard,
   CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, BoutonWill,
-  useSuggestionsVille, PastillesVilles, IconePhoto,
+  useSuggestionsVille, PastillesVilles, CaseCouverture,
 } from './src/components/formLignes';
 import { Haptics } from './src/services/haptics';
 import { PhotoCell, PhotoGrid, PhotoGridItem } from './src/components/PhotoGrid';
@@ -7006,26 +7006,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                 keyboardType="number-pad"
                 placeholder="500"
               />
-              <TouchableOpacity
-                onPress={pickAndUploadCover}
-                disabled={coverBusy}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel={apercuCover ? "Changer la photo de couverture" : 'Choisir une photo de couverture'}
-                style={{ height: 84, borderRadius: 14, backgroundColor: '#F3EEFF', alignItems: 'center', justifyContent: 'center', marginBottom: 8, overflow: 'hidden' }}
-              >
-                {apercuCover ? (
-                  <ExpoImage source={{ uri: apercuCover }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: 0.35 }} contentFit="cover" />
-                ) : null}
-                {coverBusy ? <ActivityIndicator size="small" color={C.orga} /> : (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <IconePhoto />
-                    <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: V.texte }}>
-                      {apercuCover ? 'Changer la photo de couverture' : 'Photo de couverture'}
-                    </Text>
-                  </View>
-                )}
-              </TouchableOpacity>
+              <CaseCouverture uri={apercuCover} enCours={coverBusy} onPress={pickAndUploadCover} />
 
               <TitreFeuille>Épreuves</TitreFeuille>
               <AideFeuille>Commencez par l'épreuve reine : elle donne sa couleur à l'event.</AideFeuille>

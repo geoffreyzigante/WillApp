@@ -38,7 +38,7 @@ import {
   V, Bloc, Ligne, LigneEpreuve, Champ, ChampBouton, TitreSection, Pied, AjouterEpreuve,
 } from '../formLignes';
 import { BoutonRetour } from '../BoutonRetour';
-import { CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, useSuggestionsVille, PastillesVilles, IconePhoto } from '../formLignes';
+import { CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, useSuggestionsVille, PastillesVilles, CaseCouverture } from '../formLignes';
 
 // ── Lecture / ecriture, memes regles que le web ─────────────────────────
 // "Louviers (27400)" -> { ville, cp }
@@ -700,26 +700,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
             placeholder="500"
             erreur={manquants.has('estimated_participants') ? 'À renseigner pour la validation' : ''}
           />
-          <TouchableOpacity
-            onPress={choisirCover}
-            disabled={coverBusy}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={cover ? 'Changer la photo de couverture' : 'Choisir une photo de couverture'}
-            style={{ height: 84, borderRadius: 14, backgroundColor: '#F3EEFF', alignItems: 'center', justifyContent: 'center', marginBottom: 8, overflow: 'hidden', borderWidth: 2, borderColor: manquants.has('cover_image') ? V.bordManque : 'transparent' }}
-          >
-            {cover ? (
-              <ExpoImage source={{ uri: cover }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: 0.35 }} contentFit="cover" />
-            ) : null}
-            {coverBusy ? <ActivityIndicator size="small" color={C.orga} /> : (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <IconePhoto />
-                <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: V.texte }}>
-                  {cover ? 'Changer la photo de couverture' : 'Photo de couverture'}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
+          <CaseCouverture uri={cover} enCours={coverBusy} onPress={choisirCover} bordure={manquants.has('cover_image') ? V.bordManque : 'transparent'} />
           {manquants.has('cover_image') ? <AideFeuille erreur>La photo de couverture est demandée pour la validation.</AideFeuille> : null}
 
           <TitreFeuille>Épreuves</TitreFeuille>

@@ -783,6 +783,40 @@ export function IconePhoto({ taille = 20, couleur = V.texte }) {
   );
 }
 
+// Champ « photo de couverture », memes visuels que le site : vide, une case
+// lavande ; avec une photo, elle se voit en entier et « Changer » tient dans
+// une pastille posee dessus.
+export function CaseCouverture({ uri, enCours, onPress, bordure = 'transparent' }) {
+  const avecPhoto = !!uri;
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      disabled={enCours}
+      activeOpacity={0.85}
+      accessibilityRole="button"
+      accessibilityLabel={avecPhoto ? 'Changer la photo de couverture' : 'Choisir une photo de couverture'}
+      style={{ height: avecPhoto ? 160 : 84, borderRadius: 14, backgroundColor: '#F3EEFF', alignItems: 'center', justifyContent: 'center', marginBottom: 8, overflow: 'hidden', borderWidth: 2, borderColor: bordure }}
+    >
+      {avecPhoto ? (
+        <ExpoImage source={{ uri }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: enCours ? 0.35 : 1 }} contentFit="cover" transition={200} />
+      ) : null}
+      {avecPhoto ? (
+        <View style={{ position: 'absolute', right: 10, bottom: 10, height: 36, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 7, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 3 }}>
+          {enCours ? <ActivityIndicator size="small" color={C.orga} /> : <IconePhoto taille={16} />}
+          <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 13, color: V.texte }}>{enCours ? 'Envoi…' : 'Changer la photo'}</Text>
+        </View>
+      ) : enCours ? (
+        <ActivityIndicator size="small" color={C.orga} />
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <IconePhoto />
+          <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: V.texte }}>Photo de couverture</Text>
+        </View>
+      )}
+    </TouchableOpacity>
+  );
+}
+
 // Bouton Will : la pilule et son carre fleche.
 export function BoutonWill({ libelle, onPress, disabled, busy }) {
   return (

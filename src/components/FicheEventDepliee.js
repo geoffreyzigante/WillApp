@@ -29,6 +29,7 @@ const ICONES = {
   visibilite: <><Path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" /><Circle cx="12" cy="12" r="3" /></>,
   archive: <Path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" />,
   galerie: <Path d="M14 4h6v6M20 4L10 14M20 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1h5" />,
+  facture: <><Rect x="2" y="5" width="20" height="14" rx="2" /><Path d="M2 10h20" /></>,
   partage: <><Circle cx="18" cy="5" r="3" /><Circle cx="6" cy="12" r="3" /><Circle cx="18" cy="19" r="3" /><Path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></>,
 };
 
@@ -117,6 +118,80 @@ export function BandeMiniatures({ photos, total, chargement, onVoirTout }) {
       </TouchableOpacity>
     </View>
   );
+}
+
+// ── Facturation de CET event, avec son recu (decision du 3 dec.) ─────────
+// Memes phrases que le site (EventCard.js). Avant validation il n y a rien a
+// dire : etatFacture() rend null et la ligne n existe pas.
+export function etatFacture(ev) {
+  const paye = ev?.billing_status === 'paid' || !!ev?.paid_at;
+  if (ev?.billing_status === 'free' || (paye && ev?.tier_price_cents === 0)) return 'offert';
+  if (paye) return 'paye';
+  if (ev?.billing_status === 'pending_payment') return 'a_regler';
+  return null;
+}
+
+const montant = (c) => `${(c / 100).toFixed(2).replace('.', ',').replace(',00', '')}\u00a0€`;
+
+export function LigneFacture({ event, organizerApiFetch, dernier }) {
+  const etat = etatFacture(event);
+  const [recus, setRecus] = useState(null);
+  const [erreur, setErreur] = useState(false);
+  const [essai, setEssai] = useState(0);
+  useEffect(() => {
+    if (etat !== 'paye') return undefined;
+    let annule = false;
+    setErreur(false); setRecus(null);
+    (async () => {
+      try {
+        const r = await organizerApiFetch(`/organizer/receipts/${event.code}`);
+        if (!r.ok) throw new Error('recu');
+        const d = await r.json();
+        if (!annule) setRecus(d.recus || []);
+      } catch { if (!annule) setErreur(true); }
+    })();
+    return () => { annule = true; };
+  }, [etat, event.code, essai]);
+
+  let sous = 'Offert, rien à payer';
+  if (etat === 'a_regler') sous = 'À régler · montant calculé au paiement';
+  if (etat === 'paye') {
+    const regle = typeof event.tier_price_cents === 'number' ? event.tier_price_cents : Math.round(Number(event.billing_amount || 0) * 100);
+    const date = event.paid_at ? new Date(event.paid_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    const rendu = event.refunded_cents || (recus || []).reduce((t, r) => t + r.rembourse_cents, 0);
+    sous = [
+      regle ? `Réglé ${montant(regle)}${date ? ` le ${date}` : ''}` : 'Réglé',
+      rendu ? `${montant(rendu)} remboursés` : '',
+    ].filter(Boolean).join(' · ');
+  }
+
+  const texte = { fontFamily: 'Montserrat', fontSize: 13, color: DOUX };
+  const lien = { fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: NOIR };
+  let suite = null;
+  if (etat === 'paye') {
+    if (erreur) {
+      suite = (
+        <TouchableOpacity onPress={() => setEssai(n => n + 1)} hitSlop={10}>
+          <Text style={texte}>Reçu indisponible pour le moment. <Text style={lien}>Réessayer</Text></Text>
+        </TouchableOpacity>
+      );
+    } else if (recus === null) suite = <Text style={texte}>Chargement du reçu…</Text>;
+    else if (recus.length === 0) suite = <Text style={texte}>Aucun reçu en ligne pour ce règlement.</Text>;
+    else {
+      suite = (
+        <View style={{ gap: 12 }}>
+          {recus.map(r => (
+            <TouchableOpacity key={r.url} onPress={() => Linking.openURL(r.url).catch(() => {})} hitSlop={10} accessibilityRole="link">
+              <Text style={lien}>
+                {recus.length > 1 ? `Reçu ${r.libelle === 'Complément' ? 'du complément' : 'du paiement'} · ${montant(r.montant_cents)}` : 'Voir le reçu'} ↗
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      );
+    }
+  }
+  return <LigneIcone type="facture" titre="Facturation" sous={sous} enfants={suite} dernier={dernier} />;
 }
 
 // ── 2. Telechargement : archive ZIP par photographe ─────────────────────

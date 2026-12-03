@@ -28,7 +28,7 @@ import { completionOf, billingLabel } from '../utils/eventCompletion';
 import { texteSuppression } from '../utils/suppressionEvent';
 import { MARGE_HAUT_FEUILLE } from '../constants/typo';
 import { T } from '../constants/tokens';
-import { BandeMiniatures, ListeLignes, LigneIcone, LigneTelechargement, FeuillePartage, DroitePin, Chevron, FlecheExterne } from '../components/FicheEventDepliee';
+import { BandeMiniatures, ListeLignes, LigneIcone, LigneTelechargement, FeuillePartage, DroitePin, Chevron, FlecheExterne, LigneFacture, etatFacture } from '../components/FicheEventDepliee';
 import { BoutonRetour } from '../components/BoutonRetour';
 
 // inline : la fiche se deplie DANS la carte de la liste (comme le site) ; seul
@@ -279,8 +279,8 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
               <Text style={{ fontSize: 16, fontFamily: 'Montserrat-SemiBold', color: C.text }}>
                 Votre event est complet à {percent}%
               </Text>
-              <View style={{ height: 8, borderRadius: 999, backgroundColor: '#E4E2E8', marginTop: 10, overflow: 'hidden' }}>
-                <View style={{ height: '100%', width: `${percent}%`, borderRadius: 999, backgroundColor: C.orga }} />
+              <View style={{ height: 8, borderRadius: 999, backgroundColor: `${tint}26`, marginTop: 10, overflow: 'hidden' }}>
+                <View style={{ height: '100%', width: `${percent}%`, borderRadius: 999, backgroundColor: tint }} />
               </View>
 
               {missing.length > 0 ? (
@@ -485,6 +485,7 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
               sous={isReady ? 'À transmettre à vos photographes' : 'Il marchera dès que votre event sera validé'}
               enfants={<DroitePin pin={pinConnu ? photographerPwd : null} onModifier={ouvrirPin} onCopier={copyPin} />}
             />
+            {etatFacture(event) ? <LigneFacture event={event} organizerApiFetch={organizerApiFetch} /> : null}
             {afficheVisibilite ? (
               <LigneIcone
                 type="visibilite"
