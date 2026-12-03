@@ -39,7 +39,7 @@ import {
   V, Bloc, Ligne, LigneEpreuve, Champ, ChampBouton, TitreSection, Pied, AjouterEpreuve,
 } from '../formLignes';
 import { BoutonRetour } from '../BoutonRetour';
-import { CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, CaseTexte, CaseBouton, EpreuveLigne, useSuggestionsVille, PastillesVilles, CaseCouverture } from '../formLignes';
+import { CarteEntete, feuilleStyle, TitreFeuille, AideFeuille, DansLaCarte, CaseTexte, CaseBouton, EpreuveLigne, useSuggestionsVille, PastillesVilles, CaseCouverture } from '../formLignes';
 
 // ── Lecture / ecriture, memes regles que le web ─────────────────────────
 // "Louviers (27400)" -> { ville, cp }
@@ -589,7 +589,7 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
 
   const formulaire = (
     <View style={inline ? null : feuilleStyle}>
-          <TitreFeuille>L'event</TitreFeuille>
+          {inline ? null : <TitreFeuille>L'event</TitreFeuille>}
           <CaseTexte
             libelle="Nom"
             value={nom}
@@ -655,26 +655,12 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
                     const loc = `${v} (${cp})`;
                     if (loc !== sauve.current.location) enregistrer({ location: loc });
                   }}
-                  style={{ height: 34, justifyContent: 'center', paddingHorizontal: 13, borderRadius: 999, backgroundColor: '#F3EEFF' }}
+                  style={{ height: 34, justifyContent: 'center', paddingHorizontal: 13, borderRadius: 999, backgroundColor: inline ? '#F2F1F4' : '#F3EEFF' }}
                 >
                   <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 12.5, color: V.texte }}>{v}</Text>
                 </TouchableOpacity>
               ))}
             </View>
-          ) : null}
-          <CaseTexte
-            libelle="Adresse précise"
-            value={adresse}
-            onChangeText={setAdresse}
-            onBlur={valider.address}
-            placeholder="Facultatif"
-            autoCapitalize="sentences"
-            aide="Elle place la carte sur la page de l'event."
-          />
-          {adresse.trim() ? (
-            <TouchableOpacity onPress={ouvrirCarte} hitSlop={6} accessibilityRole="link" style={{ alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 4 }}>
-              <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.primary }}>Voir sur la carte ↗</Text>
-            </TouchableOpacity>
           ) : null}
           <CaseTexte
             libelle="Participants (environ)"
@@ -684,6 +670,22 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
             keyboardType="number-pad"
             placeholder="500"
             erreur={manquants.has('estimated_participants') ? 'À renseigner pour la validation' : ''}
+          />
+          <CaseTexte
+            libelle="Adresse précise"
+            value={adresse}
+            onChangeText={setAdresse}
+            onBlur={valider.address}
+            placeholder="Facultatif"
+            autoCapitalize="sentences"
+            aide={(
+              <>
+                Elle place la carte sur la page de l'event.
+                {adresse.trim() ? (
+                  <Text onPress={ouvrirCarte} accessibilityRole="link" style={{ fontFamily: 'Montserrat-SemiBold', color: V.texte, textDecorationLine: 'underline' }}>{'  Voir sur la carte ↗'}</Text>
+                ) : null}
+              </>
+            )}
           />
           <CaseCouverture uri={cover} enCours={coverBusy} onPress={choisirCover} bordure={manquants.has('cover_image') ? V.bordManque : 'transparent'} />
           {manquants.has('cover_image') ? <AideFeuille erreur>La photo de couverture est demandée pour la validation.</AideFeuille> : null}
@@ -718,8 +720,8 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
               onBlur={() => valider.distances()}
             />
           ))}
-          <TouchableOpacity onPress={ajouterCourse} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 }}>
-            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.primary }}>+ Ajouter une épreuve</Text>
+          <TouchableOpacity onPress={ajouterCourse} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: inline ? 0 : 4 }}>
+            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: inline ? V.texte : C.primary }}>+ Ajouter une épreuve</Text>
           </TouchableOpacity>
 
           <TitreFeuille>Contact public</TitreFeuille>
@@ -805,8 +807,9 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
   if (inline) {
     return (
       <View onTouchEnd={() => { if (clavierOuvert) montrerChampActif(); }}>
-        {formulaire}
-        <TouchableOpacity onPress={fermer} activeOpacity={0.85} accessibilityRole="button" style={{ height: 50, marginTop: 8, borderRadius: 16, backgroundColor: T.couleur.orga.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <DansLaCarte.Provider value>{formulaire}</DansLaCarte.Provider>
+        <View style={{ height: 1, backgroundColor: V.filet, marginTop: 10 }} />
+        <TouchableOpacity onPress={fermer} activeOpacity={0.85} accessibilityRole="button" style={{ height: 50, marginTop: 12, borderRadius: 12, backgroundColor: T.couleur.orga.accent, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, color: '#fff' }}>Terminer</Text>
         </TouchableOpacity>
         <Text accessibilityLiveRegion="polite" style={{ fontFamily: etatErreur ? 'Montserrat-SemiBold' : 'Montserrat', fontSize: 12, color: etatErreur ? T.couleur.erreur : T.couleur.texteDoux, textAlign: 'center', marginTop: 8 }}>

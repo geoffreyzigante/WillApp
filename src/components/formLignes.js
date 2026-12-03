@@ -13,7 +13,7 @@
 // Ces briques vivent hors des composants : un composant redefini a chaque
 // rendu perdrait le focus du champ a chaque frappe.
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useContext } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
 import { C } from '../constants/colors';
@@ -566,6 +566,15 @@ export function CarteEntete({ nom, date, ville, typeLibelle, teinte, cover, fait
 export const feuilleStyle = { backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, marginTop: -24, paddingHorizontal: 14, paddingTop: 4 };
 
 export function TitreFeuille({ children }) {
+  const carte = useContext(DansLaCarte);
+  if (carte) {
+    // Un filet puis un titre noir, comme les titres de lignes de la carte.
+    return (
+      <View style={{ borderTopWidth: 1, borderTopColor: V.filet, marginTop: 10, paddingTop: 18, marginBottom: 8 }}>
+        <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, lineHeight: lh(15, 20, 'Montserrat'), color: V.texte }}>{children}</Text>
+      </View>
+    );
+  }
   return (
     <Text style={{ fontFamily: 'AVEstiana', fontSize: 24, lineHeight: lh(24, 28, 'AVEstiana'), color: C.primary, marginTop: 22, marginBottom: 10, marginLeft: 4 }}>
       {children}
@@ -574,12 +583,22 @@ export function TitreFeuille({ children }) {
 }
 
 export function AideFeuille({ children, erreur }) {
+  const carte = useContext(DansLaCarte);
   return (
-    <Text style={{ fontFamily: 'Montserrat', fontSize: 12, lineHeight: lh(12, 17, 'Montserrat'), color: erreur ? C.error : V.libelle, marginTop: -2, marginBottom: 10, marginHorizontal: 4 }}>
+    <Text style={{ fontFamily: 'Montserrat', fontSize: 12, lineHeight: lh(12, 17, 'Montserrat'), color: erreur ? C.error : V.libelle, marginTop: -2, marginBottom: 10, marginHorizontal: carte ? 0 : 4 }}>
       {children}
     </Text>
   );
 }
+
+// Deplie dans la carte de l event (« Infos »), le formulaire prend le style de
+// la page : cases blanches au filet, gris neutre, rayon 12 — jumeau des regles
+// `.evf-ligne` du site. La creation garde ses cases lavande.
+export const DansLaCarte = React.createContext(false);
+const GRIS = '#F2F1F4';
+const caseCarte = { backgroundColor: V.ligne, borderRadius: 12, borderWidth: 1, borderColor: V.filet, paddingHorizontal: 13, paddingTop: 7, paddingBottom: 8 };
+// Le contour passe a 2 px sans deplacer le texte.
+const caseCarteActive = { borderWidth: 2, borderColor: C.orga, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 7 };
 
 const caseBase = { backgroundColor: LAVANDE, borderRadius: 14, borderWidth: 2, borderColor: 'transparent', paddingHorizontal: 12, paddingTop: 6, paddingBottom: 7, marginBottom: 8 };
 const caseLibelle = { fontFamily: 'Montserrat-Medium', fontSize: 11.5, lineHeight: lh(11.5, 15, 'Montserrat'), color: V.libelle };
@@ -599,11 +618,12 @@ export function CaseTexte({ libelle, serre, erreur, aide, style, multiline, onFo
   const [actif, setActif] = useState(false);
   const refInterne = useRef(null);
   const ref = refChamp || refInterne;
+  const carte = useContext(DansLaCarte);
   return (
     <TouchableOpacity
       activeOpacity={1}
       onPress={() => ref.current?.focus()}
-      style={[caseBase, actif && { backgroundColor: '#fff', borderColor: C.orga }, !actif && !!erreur && { borderColor: V.bordManque }, style]}
+      style={[caseBase, carte && caseCarte, actif && (carte ? caseCarteActive : { backgroundColor: '#fff', borderColor: C.orga }), !actif && !!erreur && { borderColor: V.bordManque }, style]}
     >
       {/* Reduction reservee aux cases etroites : en pleine largeur, iOS rendait le libelle minuscule. */}
       <Text numberOfLines={1} adjustsFontSizeToFit={!!serre} minimumFontScale={0.8} style={caseLibelle}>{libelle}</Text>
@@ -623,8 +643,9 @@ export function CaseTexte({ libelle, serre, erreur, aide, style, multiline, onFo
 
 // Une case qui ouvre un selecteur (date, heure).
 export function CaseBouton({ libelle, valeur, placeholder, onPress, erreur, aide, style, icone }) {
+  const carte = useContext(DansLaCarte);
   return (
-    <TouchableOpacity activeOpacity={0.7} onPress={onPress} style={[caseBase, !!erreur && { borderColor: V.bordManque }, style]}>
+    <TouchableOpacity activeOpacity={0.7} onPress={onPress} style={[caseBase, carte && caseCarte, !!erreur && { borderColor: V.bordManque }, style]}>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={caseLibelle}>{libelle}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 24 }}>
         <Text numberOfLines={1} style={[caseValeur, { flexShrink: 1 }, !valeur && { color: '#9A93AE', fontFamily: 'Montserrat-Medium' }]}>{valeur || placeholder}</Text>
@@ -659,6 +680,8 @@ export function EpreuveLigne({
   // Des que le type est choisi, la carte prend sa couleur (texte blanc),
   // ouverte ou refermee. Sans type, elle reste lavande.
   const teintee = !!titre && !!couleur;
+  const carte = useContext(DansLaCarte);
+  const fondVide = carte ? GRIS : LAVANDE;
   return (
     <View style={{ marginBottom: 8 }}>
       {/* Epreuve remplie : une carte lavande (rayon 14), titre plus grand,
@@ -670,7 +693,7 @@ export function EpreuveLigne({
         accessibilityState={{ expanded: ouverte }}
         // Toute epreuve est une carte : lavande sans type (titre gris), a la
         // couleur du type ensuite. Plus de point devant le titre.
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 14, paddingRight: 10, borderRadius: 14, backgroundColor: teintee ? couleur : LAVANDE }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 14, paddingRight: 10, borderRadius: carte ? 12 : 14, backgroundColor: teintee ? couleur : fondVide }}
       >
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={titre ? 2 : 1} style={{ fontFamily: 'AVEstiana', fontSize: 18, lineHeight: lh(18, 22, 'AVEstiana'), color: teintee ? '#fff' : (titre ? V.texte : '#B5B0C3') }}>
@@ -707,7 +730,7 @@ export function EpreuveLigne({
                   activeOpacity={0.85}
                   accessibilityRole="button"
                   accessibilityState={{ selected: actif }}
-                  style={{ height: 34, paddingHorizontal: 13, borderRadius: 999, justifyContent: 'center', backgroundColor: actif ? couleurType(t) : LAVANDE }}
+                  style={{ height: 34, paddingHorizontal: 13, borderRadius: 999, justifyContent: 'center', backgroundColor: actif ? couleurType(t) : fondVide }}
                 >
                   <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 12.5, color: actif ? '#fff' : V.texte }}>{libelleType(t)}</Text>
                 </TouchableOpacity>
@@ -755,6 +778,7 @@ export function useSuggestionsVille(apiUrl) {
   return { resultats, chercher, vider };
 }
 export function PastillesVilles({ items, onChoisir }) {
+  const carte = useContext(DansLaCarte);
   if (!items?.length) return null;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 8 }}>
@@ -763,7 +787,7 @@ export function PastillesVilles({ items, onChoisir }) {
           key={`${it.nom}-${it.cp}`}
           onPress={() => onChoisir(it)}
           accessibilityRole="button"
-          style={{ height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, borderRadius: 999, backgroundColor: LAVANDE, maxWidth: '100%' }}
+          style={{ height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, borderRadius: 999, backgroundColor: carte ? GRIS : LAVANDE, maxWidth: '100%' }}
         >
           <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: 'Montserrat-SemiBold', fontSize: 12.5, color: V.texte }}>{it.nom}</Text>
           <Text style={{ fontFamily: 'Montserrat-Medium', fontSize: 12, color: '#8D87A1' }}>{it.cp}</Text>
@@ -788,6 +812,7 @@ export function IconePhoto({ taille = 20, couleur = V.texte }) {
 // une pastille posee dessus.
 export function CaseCouverture({ uri, enCours, onPress, bordure = 'transparent' }) {
   const avecPhoto = !!uri;
+  const carte = useContext(DansLaCarte);
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -795,7 +820,7 @@ export function CaseCouverture({ uri, enCours, onPress, bordure = 'transparent' 
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel={avecPhoto ? 'Changer la photo de couverture' : 'Choisir une photo de couverture'}
-      style={{ height: avecPhoto ? 160 : 84, borderRadius: 14, backgroundColor: '#F3EEFF', alignItems: 'center', justifyContent: 'center', marginBottom: 8, overflow: 'hidden', borderWidth: 2, borderColor: bordure }}
+      style={{ height: avecPhoto ? 160 : 84, borderRadius: carte ? 12 : 14, backgroundColor: carte ? GRIS : LAVANDE, alignItems: 'center', justifyContent: 'center', marginBottom: 8, overflow: 'hidden', borderWidth: 2, borderColor: bordure }}
     >
       {avecPhoto ? (
         <ExpoImage source={{ uri }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: enCours ? 0.35 : 1 }} contentFit="cover" transition={200} />
