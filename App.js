@@ -8975,7 +8975,7 @@ function App() {
     }
     const reste = noms.length - 5;
     const liste = noms.length
-      ? `\n\nÉvénements supprimés avec leurs photos et les galeries des participants :\n• ${noms.slice(0, 5).join('\n• ')}${reste > 0 ? `\n• et ${reste} autre${reste > 1 ? 's' : ''}` : ''}\n\nUn événement déjà payé n'est pas remboursé automatiquement.`
+      ? `\n\nÉvénements supprimés avec leurs photos et les galeries des participants :\n• ${noms.slice(0, 5).join('\n• ')}${reste > 0 ? `\n• et ${reste} autre${reste > 1 ? 's' : ''}` : ''}\n\nPour un événement payé, le remboursement ou la facture finale part automatiquement.`
       : '\n\nVos événements, leurs photos et les galeries des participants seront supprimés.';
     Alert.alert(
       'Supprimer mon compte ?',

@@ -154,13 +154,14 @@ export function OrganizerProfileMenuModal({ visible, onClose, onBack, organizerS
         const r = await organizerApiFetch('/organizer/my-events');
         const data = r.ok ? await r.json() : null;
         if (annule || !Array.isArray(data)) return;
-        let du = 0; let regle = 0;
+        let du = 0; let regle = 0; let aCalculer = false;
         for (const e of data) {
           const m = montantEuros(e);
-          if (e.billing_status === 'pending_payment') du += m;
+          // Valide, pas encore paye : le montant n existe qu au paiement.
+          if (e.billing_status === 'pending_payment') { du += m; if (!m) aCalculer = true; }
           else if (e.billing_status === 'paid') regle += m;
         }
-        setTotaux({ du, regle });
+        setTotaux({ du, regle, aCalculer });
       } catch { /* hors ligne : les montants restent « — » */ }
     })();
     return () => { annule = true; };
@@ -238,9 +239,8 @@ export function OrganizerProfileMenuModal({ visible, onClose, onBack, organizerS
                 </View>
                 <View style={drawer.section}>
                   <Text style={drawer.secLabel}>Facturation</Text>
-                  <Ligne label="Montant dû" value={totaux ? `${Math.round(totaux.du)} €` : '—'} />
-                  <Ligne label="Montant réglé" value={totaux ? `${Math.round(totaux.regle)} €` : '—'} />
-                  <Action label="Voir mes factures" ton="lien" onPress={() => Linking.openURL('https://will-app.com/factures').catch(() => {})} dernier />
+                  <Ligne label="Montant dû" value={!totaux ? '—' : totaux.aCalculer && !totaux.du ? 'Calculé au paiement' : `${Math.round(totaux.du)} €`} />
+                  <Ligne label="Montant réglé" value={totaux ? `${Math.round(totaux.regle)} €` : '—'} dernier />
                 </View>
                 <View style={drawer.section}>
                   <Text style={drawer.secLabel}>Légal</Text>
