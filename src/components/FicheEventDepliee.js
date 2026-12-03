@@ -6,8 +6,9 @@
 //   3. « Supprimer cet evenement »
 // Les lignes sont les memes que celles du site (fond gris de champ, filet de
 // la charte, aucun contour).
+import { lh } from '../constants/typo';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Linking, Share, Modal, Image, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, Linking, Share, Image, ActivityIndicator } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { C } from '../constants/colors';
@@ -55,29 +56,54 @@ export function ListeLignes({ children }) {
 }
 
 // Ligne : icone, titre + sous-titre, controle a droite (chevron, fleche, interrupteur…).
-export function LigneIcone({ type, titre, sous, droite, onPress, enfants }) {
+// `panneau` : ce qui se deplie SOUS la ligne, sur toute sa largeur (3 dec. :
+// plus de fenetre par-dessus la carte). Il vit hors de la zone tactile.
+export function LigneIcone({ type, titre, sous, droite, onPress, enfants, panneau, ouvert }) {
   const Conteneur = onPress ? TouchableOpacity : View;
   return (
-    <Conteneur
-      {...(onPress ? { onPress, activeOpacity: 0.7 } : {})}
-      style={{ backgroundColor: LIGNE, paddingHorizontal: 14, paddingVertical: 12 }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 36 }}>
-        <Pastille type={type} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, color: C.text }}>{titre}</Text>
-          {sous ? <Text style={{ fontFamily: 'Montserrat', fontSize: 12.5, color: DOUX, marginTop: 1 }}>{sous}</Text> : null}
+    <View style={{ backgroundColor: LIGNE }}>
+      <Conteneur
+        {...(onPress ? { onPress, activeOpacity: 0.7, accessibilityRole: 'button' } : {})}
+        {...(onPress && ouvert !== undefined ? { accessibilityState: { expanded: !!ouvert } } : {})}
+        style={{ paddingHorizontal: 14, paddingVertical: 12 }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 36 }}>
+          <Pastille type={type} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, color: C.text }}>{titre}</Text>
+            {sous ? <Text style={{ fontFamily: 'Montserrat', fontSize: 12.5, color: DOUX, marginTop: 1 }}>{sous}</Text> : null}
+          </View>
+          {droite}
         </View>
-        {droite}
-      </View>
-      {enfants ? <View style={{ marginTop: 12, marginLeft: 48 }}>{enfants}</View> : null}
-    </Conteneur>
+        {enfants ? <View style={{ marginTop: 12, marginLeft: 48 }}>{enfants}</View> : null}
+      </Conteneur>
+      {ouvert && panneau ? <View style={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 16 }}>{panneau}</View> : null}
+    </View>
   );
 }
 
-const Chevron = () => <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 20, color: NOIR }}>›</Text>;
+const Chevron = ({ ouvert }) => <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 20, color: NOIR, transform: [{ rotate: ouvert ? '90deg' : '0deg' }] }}>›</Text>;
 const FlecheExterne = () => <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 18, color: NOIR }}>↗</Text>;
 export { Chevron, FlecheExterne };
+
+// Les deux boutons d une section depliee : renoncer a gauche, agir a droite.
+export function DeuxBoutons({ onAnnuler, onAgir, libelle, couleur = NOIR, inactif, enCours }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+      <TouchableOpacity onPress={onAnnuler} accessibilityRole="button" style={{ minHeight: 46, paddingHorizontal: 18, borderRadius: 14, backgroundColor: TUILE, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: NOIR }}>Annuler</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        onPress={onAgir}
+        disabled={inactif || enCours}
+        accessibilityRole="button"
+        style={{ flex: 1, minHeight: 46, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: couleur, opacity: inactif ? 0.4 : 1, alignItems: 'center', justifyContent: 'center' }}
+      >
+        {enCours ? <ActivityIndicator color="#fff" /> : <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: '#fff', textAlign: 'center' }}>{libelle}</Text>}
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 // ── 1. Miniatures ────────────────────────────────────────────────────────
 export function BandeMiniatures({ photos, total, chargement, onVoirTout }) {
@@ -120,6 +146,28 @@ export function BandeMiniatures({ photos, total, chargement, onVoirTout }) {
   );
 }
 
+// ── Mise en ligne : l estimation, puis la page de paiement securisee ─────
+function PanneauPaiement({ paiement, onAnnuler }) {
+  const { coureurs, enCours, onContinuer, onRenseigner } = paiement;
+  const texte = { fontFamily: 'Montserrat', fontSize: 13, lineHeight: lh(13, 19, 'Montserrat'), color: DOUX };
+  if (!coureurs) {
+    return (
+      <View>
+        <Text style={texte}>Le montant dépend du nombre de photos attendues. Renseignez le nombre de participants, ou activez votre event depuis will-app.com/orga pour estimer précisément (postes photo, photographes externes).</Text>
+        <DeuxBoutons onAnnuler={onAnnuler} onAgir={onRenseigner} libelle="Renseigner" />
+      </View>
+    );
+  }
+  return (
+    <View>
+      <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.text, marginBottom: 6 }}>Estimation : {coureurs} photos ({coureurs} participants × 1 poste photo)</Text>
+      <Text style={texte}>Le montant s'affiche sur la page de paiement sécurisée, avant validation. Le prix définitif est régularisé après l'event sur le nombre réel de photos.</Text>
+      <Text style={[texte, { marginTop: 8 }]}>Plusieurs postes, des photographes externes ou un code à saisir ? Passez par will-app.com/orga.</Text>
+      <DeuxBoutons onAnnuler={onAnnuler} onAgir={onContinuer} libelle="Continuer" enCours={enCours} />
+    </View>
+  );
+}
+
 // ── Facturation de CET event, avec son recu (decision du 3 dec.) ─────────
 // Memes phrases que le site (EventCard.js). Avant validation il n y a rien a
 // dire : etatFacture() rend null et la ligne n existe pas.
@@ -133,8 +181,8 @@ export function etatFacture(ev) {
 
 const montant = (c) => `${(c / 100).toFixed(2).replace('.', ',').replace(',00', '')}\u00a0€`;
 
-export function LigneFacture({ event, organizerApiFetch, dernier }) {
-  const etat = etatFacture(event);
+export function LigneFacture({ event, organizerApiFetch, dernier, paiement, ouvert, onBasculer }) {
+  const etat = paiement ? 'a_regler' : etatFacture(event);
   const [recus, setRecus] = useState(null);
   const [erreur, setErreur] = useState(false);
   const [essai, setEssai] = useState(0);
@@ -190,6 +238,19 @@ export function LigneFacture({ event, organizerApiFetch, dernier }) {
         </View>
       );
     }
+  }
+  if (paiement) {
+    return (
+      <LigneIcone
+        type="facture"
+        titre="Facturation"
+        sous={sous}
+        droite={<Chevron ouvert={ouvert} />}
+        onPress={onBasculer}
+        ouvert={ouvert}
+        panneau={<PanneauPaiement paiement={paiement} onAnnuler={onBasculer} />}
+      />
+    );
   }
   return <LigneIcone type="facture" titre="Facturation" sous={sous} enfants={suite} dernier={dernier} />;
 }
@@ -370,29 +431,21 @@ export function LigneTelechargement({ code, organizerApiFetch, photosData }) {
 }
 
 // ── 3. Partager : lien + QR code (QR genere par le worker, comme le site) ─
-export function FeuillePartage({ visible, code, onClose }) {
+export function PanneauPartage({ code }) {
   const lien = `https://will-app.com/event/${code}`;
   const qr = `${API_URL}/qr?data=${encodeURIComponent(lien)}`;
   const partager = async () => { try { await Share.share({ message: lien }); } catch {} };
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <TouchableOpacity activeOpacity={1} onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', paddingHorizontal: 24 }}>
-        <TouchableOpacity activeOpacity={1} onPress={() => {}} style={{ backgroundColor: '#fff', borderRadius: 18, padding: 24, alignItems: 'center' }}>
-          <Text style={{ fontFamily: 'AVEstiana', fontSize: 22, color: C.text, marginBottom: 6 }}>Partager</Text>
-          <Text style={{ fontFamily: 'Montserrat', fontSize: 13, color: DOUX, textAlign: 'center', marginBottom: 18 }}>
-            Partagez le lien public ou le QR code pour que les participants accèdent aux photos.
-          </Text>
-          <Image source={{ uri: qr }} style={{ width: 200, height: 200 }} resizeMode="contain" accessibilityLabel="QR code" />
-          <Text selectable style={{ fontFamily: 'Montserrat-Medium', fontSize: 13, color: NOIR, marginTop: 14, marginBottom: 18 }}>{lien}</Text>
-          <TouchableOpacity onPress={partager} activeOpacity={0.85} style={{ alignSelf: 'stretch', height: 48, borderRadius: 14, backgroundColor: NOIR, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#fff', fontSize: 15, fontFamily: 'Montserrat-SemiBold' }}>Partager le lien</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={onClose} hitSlop={10} style={{ marginTop: 14 }}>
-            <Text style={{ color: DOUX, fontSize: 14, fontFamily: 'Montserrat-Medium' }}>Fermer</Text>
-          </TouchableOpacity>
-        </TouchableOpacity>
+    <View style={{ alignItems: 'center' }}>
+      <Text style={{ fontFamily: 'Montserrat', fontSize: 13, lineHeight: lh(13, 19, 'Montserrat'), color: DOUX, textAlign: 'center', marginBottom: 16 }}>
+        Partagez le lien public ou le QR code pour que les participants accèdent aux photos.
+      </Text>
+      <Image source={{ uri: qr }} style={{ width: 200, height: 200 }} resizeMode="contain" accessibilityLabel="QR code" />
+      <Text selectable style={{ fontFamily: 'Montserrat-Medium', fontSize: 13, color: NOIR, textAlign: 'center', marginTop: 14, marginBottom: 14 }}>{lien}</Text>
+      <TouchableOpacity onPress={partager} activeOpacity={0.85} style={{ alignSelf: 'stretch', height: 48, borderRadius: 14, backgroundColor: NOIR, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#fff', fontSize: 15, fontFamily: 'Montserrat-SemiBold' }}>Partager le lien</Text>
       </TouchableOpacity>
-    </Modal>
+    </View>
   );
 }
 

@@ -9823,7 +9823,6 @@ function App() {
                     organizerApiFetch={organizerApiFetch}
                     onLogout={logoutOrganizer}
                     onCreateEvent={() => setCreateEventModal(true)}
-                    onEditEvent={(e) => setEditEventTarget(e)}
                     onOpenProfile={() => setOrganizerProfileMenu(true)}
                     onOpenEventPhotos={(e) => setOrganizerEventPhotosTarget(e)}
                     onOpenEventDetail={(e) => setOrganizerEventDetailTarget(e)}

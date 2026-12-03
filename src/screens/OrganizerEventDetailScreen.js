@@ -14,7 +14,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView,
-  Alert, Share, Switch, KeyboardAvoidingView, Platform, ActivityIndicator, Linking,
+  Alert, Share, Switch, KeyboardAvoidingView, Platform, ActivityIndicator, Linking, LayoutAnimation,
 } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -26,15 +26,57 @@ import { PinDisplay } from '../components/PinDisplay';
 import { PinInputRow } from '../components/PinInputRow';
 import { completionOf, billingLabel } from '../utils/eventCompletion';
 import { texteSuppression } from '../utils/suppressionEvent';
-import { MARGE_HAUT_FEUILLE } from '../constants/typo';
+import { MARGE_HAUT_FEUILLE, lh } from '../constants/typo';
 import { T } from '../constants/tokens';
-import { BandeMiniatures, ListeLignes, LigneIcone, LigneTelechargement, FeuillePartage, DroitePin, Chevron, FlecheExterne, LigneFacture, etatFacture } from '../components/FicheEventDepliee';
+import { BandeMiniatures, ListeLignes, LigneIcone, LigneTelechargement, PanneauPartage, DroitePin, Chevron, FlecheExterne, LigneFacture, etatFacture, DeuxBoutons } from '../components/FicheEventDepliee';
 import { BoutonRetour } from '../components/BoutonRetour';
+import { EditEventSheet } from '../components/modals/EditEventSheet';
 
 // inline : la fiche se deplie DANS la carte de la liste (comme le site) ; seul
 // le contenu est rendu, sans feuille, sans entete ni bandeau colore.
-export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, succes, onClose, onEdit, onOpenPhotos, onDeleted, onRefresh, inline = false }) {
+export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, succes, onClose, onEdit, onOpenPhotos, onDeleted, onRefresh, inline = false, demande, paiement, defilement, amener }) {
   const tint = couleurEvent(event);
+  // Dans la carte, ce qui s ouvrait en fenetre se deplie sous la ligne
+  // touchee, une section a la fois (3 dec.) : « infos », « pin », « payer »,
+  // « partage », « supprimer », ou rien. `demande` vient des boutons du bandeau.
+  const [section, setSection] = useState(null);
+  const fermetureInfos = useRef(null);
+  const reperes = useRef({});
+  const aMontrer = useRef(null);
+  const versAutre = useRef(false);
+  // Le long formulaire se referme : sa ligne revient a l ecran si on l a
+  // depassee, sauf quand une autre section s ouvre (elle prend la place).
+  const refermerInfos = () => {
+    LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
+    setSection(null);
+    if (!versAutre.current) setTimeout(() => amener?.(reperes.current.sommet), 280);
+  };
+  const allerA = async (cible, montrer = false) => {
+    if (section === 'infos' && cible !== 'infos' && fermetureInfos.current) {
+      versAutre.current = cible !== null;
+      const fermee = await fermetureInfos.current();
+      versAutre.current = false;
+      if (!fermee) return;
+    }
+    LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
+    aMontrer.current = montrer ? cible : null;
+    setSection(cible);
+    // Deja ouverte : rien ne change, on l amene seulement a l ecran.
+    if (montrer && cible === section) amener?.(reperes.current[cible]);
+  };
+  const basculer = (nom) => allerA(section === nom ? null : nom, section !== nom && nom !== 'pin');
+  useEffect(() => { if (inline && demande?.section) allerA(demande.section, true); }, [demande?.n]);
+  // Pose sur la section : quand elle a sa place, la liste l amene a l ecran.
+  const repere = (nom) => ({
+    ref: (v) => { reperes.current[nom] = v; },
+    collapsable: false,
+    onLayout: () => {
+      if (aMontrer.current !== nom || section !== nom) return;
+      aMontrer.current = null;
+      setTimeout(() => amener?.(reperes.current[nom]), 60);
+    },
+  });
+  const sommet = { ref: (v) => { reperes.current.sommet = v; }, collapsable: false };
   // « Modifier » : la fiche est une pageSheet iOS. Presenter la feuille
   // d edition pendant que celle-ci se retire echoue EN SILENCE (constate le
   // 26/11 : la fiche se fermait, rien ne s ouvrait). On ferme donc la fiche
@@ -43,7 +85,8 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
   const [ouverte, setOuverte] = useState(true);
   const apresFermeture = useRef(null);
   const modifier = () => {
-    if (inline || Platform.OS !== 'ios') { onEdit?.(); return; }
+    if (inline) { allerA('infos', true); return; }
+    if (Platform.OS !== 'ios') { onEdit?.(); return; }
     apresFermeture.current = onEdit;
     setOuverte(false);
   };
@@ -58,12 +101,12 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
   // tant que la fiche est ouverte.
   const [pinPose, setPinPose] = useState(null);
   const photographerPwd = pinPose ?? (event?.photographer_password || '');
-  const [pinOuvert, setPinOuvert] = useState(false);
+  const [pinModal, setPinOuvert] = useState(false);
+  const pinOuvert = inline ? section === 'pin' : pinModal;
   const [pinSaisi, setPinSaisi] = useState('');
   const [pinBusy, setPinBusy] = useState(false);
   // Carte depliee : les photos (miniatures, archives) et la feuille de partage.
   const [photosData, setPhotosData] = useState(null);
-  const [partageOuvert, setPartageOuvert] = useState(false);
   useEffect(() => {
     if (!inline) return undefined;
     let annule = false;
@@ -148,7 +191,8 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
 
   const ouvrirPin = () => {
     setPinSaisi(isKnownPin(photographerPwd) ? photographerPwd : '');
-    setPinOuvert(true);
+    if (inline) basculer('pin');
+    else setPinOuvert(true);
   };
   const enregistrerPin = async () => {
     if (!isValidPin(pinSaisi, pinLen)) {
@@ -165,7 +209,8 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
       const data = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(data.error || 'Modification impossible');
       setPinPose(pinSaisi);
-      setPinOuvert(false);
+      if (inline) allerA(null);
+      else setPinOuvert(false);
       onRefresh?.();
     } catch (e) {
       Alert.alert('Erreur', e.message || 'Modification impossible');
@@ -238,6 +283,8 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
   // Deux boutons suffisent (3 dec.), comme sur le site. Le serveur attend
   // toujours le nom pour un event valide : le clic le lui donne.
   const confirmDelete = () => {
+    // Dans la carte, l annonce et les deux boutons se deplient sous le lien.
+    if (inline) { basculer('supprimer'); return; }
     const { message, bouton } = texteSuppression(event);
     Alert.alert('Supprimer l’événement', message, [
       { text: 'Annuler', style: 'cancel' },
@@ -463,9 +510,43 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
   if (inline) {
     const urlGalerie = `https://will-app.com/event/${event.code}`;
     const pinConnu = isKnownPin(photographerPwd);
+    const suppression = texteSuppression(event);
+    const formulaire = (
+      <EditEventSheet
+        inline
+        event={event}
+        organizerSession={session}
+        organizerApiFetch={organizerApiFetch}
+        fermeture={fermetureInfos}
+        defilement={defilement}
+        onClose={refermerInfos}
+        onSaved={onRefresh}
+      />
+    );
+    const panneauPin = (
+      <View>
+        <Text style={{ fontFamily: 'Montserrat', fontSize: 13, color: C.textSoft, marginBottom: 14 }}>
+          {pinLen} chiffres à transmettre à vos photographes le jour J.
+        </Text>
+        <PinInputRow key={pinLen} value={pinSaisi} onChange={setPinSaisi} autoFocus length={pinLen} size="carte" />
+        <TouchableOpacity onPress={() => setPinSaisi(generateRandomPin(pinLen))} style={{ alignSelf: 'center', marginTop: 10, paddingVertical: 8 }}>
+          <Text style={{ color: C.text, fontSize: 14, fontFamily: 'Montserrat-SemiBold' }}>Générer aléatoirement</Text>
+        </TouchableOpacity>
+        <DeuxBoutons onAnnuler={() => allerA(null)} onAgir={enregistrerPin} libelle="Confirmer" inactif={!isValidPin(pinSaisi, pinLen)} enCours={pinBusy} />
+      </View>
+    );
     return (
       <View style={{ backgroundColor: '#fff', paddingTop: 16, paddingBottom: 20 }}>
-        {isDraft ? blocCompletion : null}
+        {isDraft ? (
+          <>
+            <View {...sommet}>{blocCompletion}</View>
+            {section === 'infos' ? (
+              <View {...repere('infos')} style={{ marginHorizontal: 16, marginBottom: 16, padding: 14, borderRadius: T.rayon.bloc, borderWidth: 1, borderColor: '#E4E4E7' }}>
+                {formulaire}
+              </View>
+            ) : null}
+          </>
+        ) : null}
 
         <BandeMiniatures
           photos={photosData?.during_event || []}
@@ -477,15 +558,37 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
         <View style={{ marginHorizontal: 16 }}>
           <ListeLignes>
             {!isDraft ? (
-              <LigneIcone type="infos" titre="Infos de l'event" sous="Nom, date, lieu, épreuves, photo de couverture" droite={<Chevron />} onPress={modifier} />
+              <View {...sommet}>
+                <LigneIcone
+                  type="infos"
+                  titre="Infos de l'event"
+                  sous="Nom, date, lieu, épreuves, photo de couverture"
+                  droite={<Chevron ouvert={section === 'infos'} />}
+                  onPress={() => basculer('infos')}
+                  ouvert={section === 'infos'}
+                  panneau={<View {...repere('infos')}>{formulaire}</View>}
+                />
+              </View>
             ) : null}
             <LigneIcone
               type="pin"
               titre="Code PIN photographe"
               sous={isReady ? 'À transmettre à vos photographes' : 'Il marchera dès que votre event sera validé'}
               enfants={<DroitePin pin={pinConnu ? photographerPwd : null} onModifier={ouvrirPin} onCopier={copyPin} />}
+              ouvert={section === 'pin'}
+              panneau={panneauPin}
             />
-            {etatFacture(event) ? <LigneFacture event={event} organizerApiFetch={organizerApiFetch} /> : null}
+            {paiement ? (
+              <View {...repere('payer')}>
+                <LigneFacture
+                  event={event}
+                  organizerApiFetch={organizerApiFetch}
+                  paiement={{ ...paiement, onRenseigner: modifier }}
+                  ouvert={section === 'payer'}
+                  onBasculer={() => basculer('payer')}
+                />
+              </View>
+            ) : etatFacture(event) ? <LigneFacture event={event} organizerApiFetch={organizerApiFetch} /> : null}
             {afficheVisibilite ? (
               <LigneIcone
                 type="visibilite"
@@ -496,20 +599,34 @@ export function OrganizerEventDetailScreen({ session, organizerApiFetch, event, 
             ) : null}
             <LigneTelechargement code={event.code} organizerApiFetch={organizerApiFetch} photosData={photosData} />
             <LigneIcone type="galerie" titre="Galerie publique" sous="Voir l'event comme un participant" droite={<FlecheExterne />} onPress={() => Linking.openURL(urlGalerie).catch(() => {})} />
-            <LigneIcone type="partage" titre="Partager" sous="Lien et QR code de l'event" droite={<Chevron />} onPress={() => setPartageOuvert(true)} />
+            <View {...repere('partage')}>
+              <LigneIcone
+                type="partage"
+                titre="Partager"
+                sous="Lien et QR code de l'event"
+                droite={<Chevron ouvert={section === 'partage'} />}
+                onPress={() => basculer('partage')}
+                ouvert={section === 'partage'}
+                panneau={<PanneauPartage code={event.code} />}
+              />
+            </View>
           </ListeLignes>
         </View>
 
         <View style={{ marginTop: 24, marginHorizontal: 20, alignItems: 'flex-end' }}>
-          <TouchableOpacity onPress={confirmDelete} disabled={deleting} hitSlop={12}>
+          <TouchableOpacity onPress={confirmDelete} disabled={deleting} hitSlop={12} accessibilityState={{ expanded: section === 'supprimer' }}>
             <Text style={{ color: deleting ? C.textSoft : C.error, fontSize: 14, fontFamily: 'Montserrat-Medium' }}>
               {deleting ? 'Suppression…' : 'Supprimer cet événement'}
             </Text>
           </TouchableOpacity>
         </View>
-
-        {modalPin}
-        <FeuillePartage visible={partageOuvert} code={event.code} onClose={() => setPartageOuvert(false)} />
+        {section === 'supprimer' ? (
+          <View {...repere('supprimer')} style={{ marginTop: 14, marginHorizontal: 16, padding: 14, borderRadius: T.rayon.bloc, borderWidth: 1, borderColor: '#E4E4E7' }}>
+            <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, color: C.error, marginBottom: 6 }}>Supprimer l’événement</Text>
+            <Text style={{ fontFamily: 'Montserrat', fontSize: 13, lineHeight: lh(13, 19, 'Montserrat'), color: C.text }}>{suppression.message}</Text>
+            <DeuxBoutons onAnnuler={() => allerA(null)} onAgir={supprimer} libelle={suppression.bouton} couleur={C.error} enCours={deleting} />
+          </View>
+        ) : null}
       </View>
     );
   }

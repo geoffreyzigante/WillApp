@@ -11,8 +11,8 @@
 //   rejected -> refuse par admin
 
 import { lh } from '../constants/typo';
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator, Alert, Linking, AppState } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, TouchableOpacity, ActivityIndicator, Alert, Linking, AppState, KeyboardAvoidingView, Platform, LayoutAnimation, Dimensions } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CtaWill, CtaWill2 } from '../components/CtaWill';
@@ -69,7 +69,7 @@ function Segments({ n }) {
   );
 }
 
-export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout, onCreateEvent, onEditEvent, onOpenProfile, onOpenEventPhotos, onOpenEventDetail, onOpenOrgRole, refreshKey = 0, headerH = 0 }) {
+export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout, onCreateEvent, onOpenProfile, onOpenEventPhotos, onOpenEventDetail, onOpenOrgRole, refreshKey = 0, headerH = 0 }) {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(null);
@@ -77,6 +77,27 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
   // Carte depliee (code de l event) : un tap deplie la fiche DANS la carte,
   // comme sur le site, au lieu d ouvrir une feuille. Une seule a la fois.
   const [depliee, setDepliee] = useState(null);
+  // « Modifier » et « Mettre en ligne » du bandeau : ils deplient la carte et
+  // ouvrent la section voulue, sous les yeux (3 dec.).
+  const [demande, setDemande] = useState(null);
+  const liste = useRef(null);
+  const ouvrirSection = (code, section) => {
+    if (depliee !== code) LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
+    setDepliee(code);
+    setDemande(d => ({ code, section, n: (d?.n || 0) + 1 }));
+  };
+  const amener = (vue) => {
+    const zone = liste.current;
+    if (!vue || !zone || typeof vue.measureLayout !== 'function') return;
+    const contenu = typeof zone.getInnerViewRef === 'function' ? zone.getInnerViewRef() : zone;
+    // La ligne qui porte la section reste visible sous l entete de l app.
+    const defiler = () => vue.measureLayout(contenu, (_x, y) => zone.scrollTo({ y: Math.max(0, y - headerH - 72), animated: true }), () => {});
+    // Deja entiere a l ecran : la liste ne bouge pas.
+    vue.measureInWindow((_x, haut, _l, hauteur) => {
+      if (haut >= headerH && haut + hauteur <= Dimensions.get('window').height - 24) return;
+      defiler();
+    });
+  };
   // Echec de rechargement : on GARDE l ancienne liste et on le dit. Avant,
   // un 5xx faisait passer `data` (objet erreur) dans le tri -> liste videe.
   const [loadError, setLoadError] = useState(false);
@@ -152,25 +173,10 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
     } finally { setPaying(null); }
   };
 
-  const pay = (e) => {
-    const coureurs = Number(e?.estimated_participants);
-    if (!Number.isFinite(coureurs) || coureurs <= 0) {
-      Alert.alert(
-        'Estimation manquante',
-        "Le montant dépend du nombre de photos attendues. Renseignez le nombre de participants dans « Modifier », ou activez votre event depuis will-app.com/orga pour estimer précisément (postes photo, photographes externes).",
-        [{ text: 'OK' }]
-      );
-      return;
-    }
-    const photos = Math.round(coureurs);
-    Alert.alert(
-      'Mettre en ligne',
-      `Estimation : ${photos} photos (${photos} participants × 1 poste photo). Vous allez être redirigé vers la page de paiement sécurisée, où le montant s'affiche avant validation. Le prix définitif est régularisé après l'event sur le nombre réel de photos.\n\nPlusieurs postes, des photographes externes ou un code à saisir ? Passez par will-app.com/orga.`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Continuer', onPress: () => lancerCheckout(e, photos) },
-      ]
-    );
+  const paiementDe = (e) => {
+    const n = Number(e?.estimated_participants);
+    const coureurs = Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+    return { coureurs, enCours: paying === e.code, onContinuer: () => lancerCheckout(e, coureurs) };
   };
 
   // Etat affiche sous la card : phrase de statut, nombre de segments, couleur,
@@ -194,7 +200,10 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
   };
 
   return (
-    <RefreshableScrollView onRefresh={reload} style={s.scroll} contentContainerStyle={{ paddingTop: headerH, paddingBottom: 100 }} showsVerticalScrollIndicator={false} topOffset={headerH}>
+    // Clavier : les champs vivent maintenant dans la liste. iOS ajoute son
+    // inset natif ; Android passe par le KeyboardAvoidingView (cf CLAUDE.md).
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? undefined : 'height'}>
+    <RefreshableScrollView ref={liste} onRefresh={reload} style={s.scroll} contentContainerStyle={{ paddingTop: headerH, paddingBottom: 100 }} showsVerticalScrollIndicator={false} topOffset={headerH} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
       {/* Un seul menu par ecran : l entete Will (logo, prenom, burger) est
           deja pose au-dessus par App.js. La barre avatar + bascule
           orga/photo faisait doublon — l avatar ouvrait le compte que le
@@ -252,7 +261,7 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
                   />
                 </>
               ) : null}
-              <TouchableOpacity activeOpacity={0.9} onPress={() => setDepliee(c => (c === e.code ? null : e.code))} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} accessibilityRole="button" accessibilityState={{ expanded: depliee === e.code }} />
+              <TouchableOpacity activeOpacity={0.9} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity')); setDemande(null); setDepliee(c => (c === e.code ? null : e.code)); }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} accessibilityRole="button" accessibilityState={{ expanded: depliee === e.code }} />
 
               <View pointerEvents="box-none" style={{ padding: 16 }}>
                 <View pointerEvents="none">
@@ -284,12 +293,12 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
 
                 {/* Meme ligne, meme axe : Modifier (N2) a gauche, un seul N1 a droite. */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 40, marginTop: 16 }}>
-                  <CtaWill2 label="Modifier" variante="blanc" onPress={() => onEditEvent?.(e)} style={{ alignSelf: 'center' }} />
+                  <CtaWill2 label="Modifier" variante="blanc" onPress={() => ouvrirSection(e.code, 'infos')} style={{ alignSelf: 'center' }} />
                   {e.status === 'pending_payment' ? (
                     paying === e.code ? (
                       <ActivityIndicator color="#FFFFFF" />
                     ) : (
-                      <CtaWill label="Mettre en ligne" variante="blancOrga" onPress={() => pay(e)} style={{ alignSelf: 'center' }} />
+                      <CtaWill label="Mettre en ligne" variante="blancOrga" onPress={() => ouvrirSection(e.code, 'payer')} style={{ alignSelf: 'center' }} />
                     )
                   ) : photosEnPremier ? (
                     <CtaWill label="Photos" variante="blancOrga" onPress={() => onOpenEventPhotos?.(e)} style={{ alignSelf: 'center' }} />
@@ -306,7 +315,10 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
                   session={session}
                   organizerApiFetch={organizerApiFetch}
                   event={e}
-                  onEdit={() => onEditEvent?.(e)}
+                  demande={demande?.code === e.code ? demande : null}
+                  paiement={e.status === 'pending_payment' ? paiementDe(e) : null}
+                  defilement={liste}
+                  amener={amener}
                   onOpenPhotos={() => onOpenEventPhotos?.(e)}
                   onDeleted={() => { setDepliee(null); reload(); }}
                   onRefresh={reload}
@@ -325,5 +337,6 @@ export function OrganizerDashboardScreen({ session, organizerApiFetch, onLogout,
         <Text style={{ color: '#fff', fontSize: 15, fontFamily: 'Montserrat-SemiBold' }}>+ Créer un événement</Text>
       </TouchableOpacity>
     </RefreshableScrollView>
+    </KeyboardAvoidingView>
   );
 }

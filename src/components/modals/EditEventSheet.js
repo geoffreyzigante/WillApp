@@ -27,6 +27,7 @@ import {
 import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { C, colorForType } from '../../constants/colors';
+import { T } from '../../constants/tokens';
 import { API_URL } from '../../constants/api';
 import { lh, MARGE_HAUT_FEUILLE } from '../../constants/typo';
 import { EVENT_TYPES, displayEventType, formatDateForForm, isoJourLocal } from '../../utils/format';
@@ -212,7 +213,11 @@ function PickerType({ visible, valeur, onClose, onChoix }) {
 // Montee par l appelant tant que `event` existe. Elle se ferme elle-meme
 // (slide de sortie), puis previent l appelant via onClose : on ne demonte
 // jamais une Modal iOS en cours de presentation.
-export function EditEventSheet({ event, organizerApiFetch, organizerSession, onClose, onSaved }) {
+// inline : le meme formulaire, deplie sous la ligne « Infos » de la carte
+// (3 dec.) — ni feuille, ni entete, ni defilement propre. `fermeture` recoit
+// la fonction qui ferme proprement (rend false si on reste), `defilement` est
+// la liste qui le porte.
+export function EditEventSheet({ event, organizerApiFetch, organizerSession, onClose, onSaved, inline = false, fermeture, defilement }) {
   const ev = useMemo(() => event || {}, [event]);
   const me = organizerSession?.profile;
   const lieu = decouperLieu(ev.location);
@@ -337,12 +342,14 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
   }, [onClose, onSaved]);
 
   const sortir = () => {
+    if (inline) { prevenirFermeture(); return; }
     setOuvert(false);
     // iOS previent par onDismiss, une fois la feuille sortie de l ecran.
     // Ailleurs (et si onDismiss ne venait pas), on attend la fin du slide.
     setTimeout(prevenirFermeture, Platform.OS === 'ios' ? 700 : 300);
   };
 
+  // Rend false quand on reste dans le formulaire (un echec a lire).
   const fermer = async () => {
     // Le champ en cours de saisie n a pas encore ete quitte : on l envoie.
     Object.values(valider).forEach(f => f());
@@ -352,18 +359,37 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
     // (l etat d erreur du bandeau disparait avec la feuille).
     const e = erreurEnvoiRef.current;
     if (e) {
-      Alert.alert(
-        'Des infos ne sont pas enregistrées',
-        e,
-        [
-          { text: 'Réessayer', onPress: () => { Object.values(valider).forEach(f => f()); } },
-          { text: 'Quitter sans enregistrer', style: 'destructive', onPress: sortir },
-        ],
-      );
-      return;
+      return new Promise((repondre) => {
+        Alert.alert(
+          'Des infos ne sont pas enregistrées',
+          e,
+          [
+            { text: 'Réessayer', onPress: () => { Object.values(valider).forEach(f => f()); repondre(false); } },
+            { text: 'Quitter sans enregistrer', style: 'destructive', onPress: () => { sortir(); repondre(true); } },
+          ],
+          { cancelable: true, onDismiss: () => repondre(false) },
+        );
+      });
     }
     sortir();
+    return true;
   };
+  if (fermeture) fermeture.current = fermer;
+
+  // La carte peut se replier sans passer par « Terminer » : le champ en cours
+  // part quand meme, et un echec se dit.
+  const dernierValider = useRef(valider);
+  dernierValider.current = valider;
+  const aLaSortie = useRef(onSaved);
+  aLaSortie.current = onSaved;
+  useEffect(() => () => {
+    if (!inline || fermeeRef.current) return;
+    Object.values(dernierValider.current).forEach(f => f());
+    fileEnvoi.current.then(() => {
+      if (erreurEnvoiRef.current) Alert.alert('Des infos ne sont pas enregistrées', erreurEnvoiRef.current);
+      if (aEnregistre.current) aLaSortie.current?.();
+    });
+  }, []);
 
   // ── Code postal -> communes via /villes ───────────────────────────────
   useEffect(() => {
@@ -397,11 +423,12 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
     setTimeout(() => {
       try {
         const champ = TextInput.State.currentlyFocusedInput();
-        const zone = defilementRef.current;
+        const zone = (inline ? defilement : defilementRef)?.current;
         if (!champ || !zone || typeof champ.measureLayout !== 'function') return;
         const contenu = typeof zone.getInnerViewRef === 'function' ? zone.getInnerViewRef() : zone;
         champ.measureLayout(contenu, (_x, y) => {
-          zone.scrollTo({ y: Math.max(0, y - 120), animated: true });
+          // Dans la liste, l entete de l app recouvre le haut.
+          zone.scrollTo({ y: Math.max(0, y - (inline ? 180 : 120)), animated: true });
         }, () => {});
       } catch {}
     }, 120);
@@ -560,50 +587,8 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
   })();
   const courseHeure = picker && typeof picker === 'object' ? picker.course : null;
 
-  return (
-    <Modal
-      visible={ouvert}
-      animationType="slide"
-      presentationStyle="formSheet"
-      onRequestClose={fermer}
-      onDismiss={prevenirFermeture}
-    >
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#fff' }} behavior={Platform.OS === 'ios' ? undefined : 'height'}>
-        {/* Design B (1er dec.), le meme que « Lancer mon event » : l entete
-            est la carte de l event, dessous une feuille blanche ou tout se
-            remplit dans des cases lavande. Chaque champ s enregistre en le
-            quittant ; l etat s affiche en haut a droite de la carte. */}
-        <ScrollView
-          ref={defilementRef}
-          style={{ flex: 1 }}
-          contentContainerStyle={{ paddingBottom: 40 }}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          automaticallyAdjustKeyboardInsets
-          showsVerticalScrollIndicator={false}
-          // Passage d un champ a l autre clavier deja ouvert : pas de nouvel
-          // evenement clavier, on recale au toucher.
-          onTouchEnd={() => { if (clavierOuvert) montrerChampActif(); }}
-        >
-          <CarteEntete
-            haut={MARGE_HAUT_FEUILLE}
-            nom={nom.trim() || ev.name}
-            date={dateAffichee ? dateAffichee.toUpperCase() : 'DATE À VENIR'}
-            ville={ville.trim() ? `${ville.trim()}${/^\d{5}$/.test(cp) ? ` (${cp.slice(0, 2)})` : ''}` : ''}
-            typeLibelle={type ? displayEventType(type) : ''}
-            types={[...new Set([type, ...courses.map(typeDe)].filter(t => t && t !== 'autre').map(t => displayEventType(t)))]}
-            teinte={type ? colorForType(type) : null}
-            cover={cover || null}
-            onFermer={fermer}
-            note={etatTexte}
-            noteErreur={etatErreur}
-            faits={ev.is_draft === true ? Array.from({ length: nbRequis }, (_, i) => i < nbRequis - nbManquants) : null}
-            etatTexte={ev.is_draft === true
-              ? (nbManquants === 0 ? 'Prêt à envoyer en validation' : `Brouillon · ${nbRequis - nbManquants} sur ${nbRequis} pour la validation`)
-              : ''}
-          />
-
-          <View style={feuilleStyle}>
+  const formulaire = (
+    <View style={inline ? null : feuilleStyle}>
           <TitreFeuille>L'event</TitreFeuille>
           <CaseTexte
             libelle="Nom"
@@ -756,10 +741,10 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
             <CaseTexte libelle="Site web" value={site} onChangeText={setSite} onBlur={valider.website} keyboardType="url" autoCapitalize="none" autoCorrect={false} placeholder="Facultatif" style={{ flex: 1 }} />
           </View>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+  );
 
-      {/* Selecteurs : enfants de la feuille pour se presenter au-dessus. */}
+  const selecteurs = (
+    <>
       <PickerType
         visible={picker === 'type'}
         valeur={type}
@@ -814,6 +799,73 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
         onCancel={() => setCropAsset(null)}
         onConfirm={envoyerCover}
       />
+    </>
+  );
+
+  if (inline) {
+    return (
+      <View onTouchEnd={() => { if (clavierOuvert) montrerChampActif(); }}>
+        {formulaire}
+        <TouchableOpacity onPress={fermer} activeOpacity={0.85} accessibilityRole="button" style={{ height: 50, marginTop: 8, borderRadius: 16, backgroundColor: T.couleur.orga.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, color: '#fff' }}>Terminer</Text>
+        </TouchableOpacity>
+        <Text accessibilityLiveRegion="polite" style={{ fontFamily: etatErreur ? 'Montserrat-SemiBold' : 'Montserrat', fontSize: 12, color: etatErreur ? T.couleur.erreur : T.couleur.texteDoux, textAlign: 'center', marginTop: 8 }}>
+          {etatTexte || "Chaque changement s'enregistre automatiquement."}
+        </Text>
+        {selecteurs}
+      </View>
+    );
+  }
+
+  return (
+    <Modal
+      visible={ouvert}
+      animationType="slide"
+      presentationStyle="formSheet"
+      onRequestClose={fermer}
+      onDismiss={prevenirFermeture}
+    >
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#fff' }} behavior={Platform.OS === 'ios' ? undefined : 'height'}>
+        {/* Design B (1er dec.), le meme que « Lancer mon event » : l entete
+            est la carte de l event, dessous une feuille blanche ou tout se
+            remplit dans des cases lavande. Chaque champ s enregistre en le
+            quittant ; l etat s affiche en haut a droite de la carte. */}
+        <ScrollView
+          ref={defilementRef}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingBottom: 40 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
+          showsVerticalScrollIndicator={false}
+          // Passage d un champ a l autre clavier deja ouvert : pas de nouvel
+          // evenement clavier, on recale au toucher.
+          onTouchEnd={() => { if (clavierOuvert) montrerChampActif(); }}
+        >
+          <CarteEntete
+            haut={MARGE_HAUT_FEUILLE}
+            nom={nom.trim() || ev.name}
+            date={dateAffichee ? dateAffichee.toUpperCase() : 'DATE À VENIR'}
+            ville={ville.trim() ? `${ville.trim()}${/^\d{5}$/.test(cp) ? ` (${cp.slice(0, 2)})` : ''}` : ''}
+            typeLibelle={type ? displayEventType(type) : ''}
+            types={[...new Set([type, ...courses.map(typeDe)].filter(t => t && t !== 'autre').map(t => displayEventType(t)))]}
+            teinte={type ? colorForType(type) : null}
+            cover={cover || null}
+            onFermer={fermer}
+            note={etatTexte}
+            noteErreur={etatErreur}
+            faits={ev.is_draft === true ? Array.from({ length: nbRequis }, (_, i) => i < nbRequis - nbManquants) : null}
+            etatTexte={ev.is_draft === true
+              ? (nbManquants === 0 ? 'Prêt à envoyer en validation' : `Brouillon · ${nbRequis - nbManquants} sur ${nbRequis} pour la validation`)
+              : ''}
+          />
+
+          {formulaire}
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      {/* Selecteurs : enfants de la feuille pour se presenter au-dessus. */}
+      {selecteurs}
     </Modal>
   );
 }

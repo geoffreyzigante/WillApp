@@ -78,10 +78,11 @@ export function PinInputRow({ value, onChange, onComplete, autoFocus = true, foc
     }
   };
 
-  const boxW = n === 6 ? (size === 'lg' ? 46 : 42) : (size === 'lg' ? 60 : 52);
+  // « carte » : deplie sous la ligne, dans la carte d event (283 pt utiles).
+  const boxW = size === 'carte' ? (n === 6 ? 39 : 52) : n === 6 ? (size === 'lg' ? 46 : 42) : (size === 'lg' ? 60 : 52);
   const boxH = n === 6 ? (size === 'lg' ? 58 : 52) : (size === 'lg' ? 68 : 60);
   const fontSize = n === 6 ? (size === 'lg' ? 26 : 22) : (size === 'lg' ? 30 : 26);
-  const gap = n === 6 ? 8 : 12;
+  const gap = n === 6 ? (size === 'carte' ? 6 : 8) : 12;
 
   // Mode pad custom : pas de TextInput (donc pas de clavier system, donc
   // pas de KeyboardAvoidingView qui fait sauter la modal). 4 Views read-only
