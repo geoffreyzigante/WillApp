@@ -40,7 +40,7 @@ export const T = {
     pastille: 12,
     _notePastille: "Puces de filtre : rectangle arrondi de 12, plus de pilule (Geoffrey, 8 dec. 2026). Le rond « Mes photos » reste un cercle : c est un avatar, pas une pastille.",
     pastilleSousNiveau: 10,
-    _notePastilleSousNiveau: "Postes sous une course choisie : un cran plus petit (30 x 10), actif cerclé de primaire sur blanc, pour qu on lise deux niveaux (Geoffrey, 8 dec. 2026)."
+    _notePastilleSousNiveau: "Postes sous une course choisie : un cran plus petit (30 x 10), actif cerclé de primaire sur fond lavande, pour qu on lise deux niveaux (Geoffrey, 8 dec. 2026)."
   },
   hauteur: {
     champ: 50,
