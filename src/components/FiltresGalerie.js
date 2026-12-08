@@ -56,7 +56,7 @@ function niveaux(teinte) {
       texte: T.couleur.texteChamp,
       fondActif: t.fond2,
       texteActif: t.texte2,
-      contourActif: t.texte2,
+      contourActif: t.actif,
     },
   };
 }

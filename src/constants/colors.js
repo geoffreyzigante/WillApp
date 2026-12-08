@@ -156,7 +156,9 @@ export function teintesFiltres(hex) {
   return {
     fond: rgb(fond),
     texte: teinteTexte(v, fond),
-    actif: teinteTexte(v, [255, 255, 255]),
+    // La couleur de la charte, telle quelle : la meme que la carte de
+    // l event (Geoffrey, 8 dec. 2026), meme sous les 4,5:1 avec le blanc.
+    actif: v,
     fond2: rgb(fond2),
     texte2: teinteTexte(v, fond2),
   };
