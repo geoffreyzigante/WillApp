@@ -400,7 +400,12 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
   const coursesRangee1 = diversPoste ? itemsCourses.filter(c => !c.divers) : itemsCourses;
   // Une seule course : ce n est pas un choix, c est un titre.
   const courseUnique = coursesRangee1.length === 1;
-  const titreFiltres = courseUnique ? coursesRangee1[0].label : null;
+  // Plusieurs courses : meme presentation qu avec une seule (site, 8 dec.
+  // 2026) -- le nom de la selection en titre, les epreuves dessous.
+  const courseChoisie = coursesRangee1.find(c => c.key === String(activeRaceFilter));
+  const titreFiltres = courseUnique ? coursesRangee1[0].label
+    : coursesRangee1.length > 1 ? (favOnly ? 'Mes favoris' : courseChoisie ? courseChoisie.label : 'Toutes les épreuves')
+    : null;
   const surDivers = diversPoste && activeRaceFilter === CLE_DIVERS;
   const cleCourseReelle = diversPoste ? coursesRangee1[0].key : null;
 
