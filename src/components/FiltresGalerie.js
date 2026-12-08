@@ -189,7 +189,7 @@ export function FiltresGalerie({
   if (inerte) {
     if (courses.length < 1) return null;
     return (
-      <View style={{ backgroundColor: C.fondApp, paddingTop: 8, paddingBottom: 8 }}>
+      <View style={{ backgroundColor: C.fondApp, paddingTop: 14, paddingBottom: 14 }}>
         <Rangee items={courses} n={N[1]} padH={padH} inerte />
       </View>
     );
@@ -200,7 +200,7 @@ export function FiltresGalerie({
   if (!titre && !avecCourses && !avecPostes) return null;
 
   return (
-    <View style={{ backgroundColor: C.fondApp, paddingTop: 8, paddingBottom: 8 }}>
+    <View style={{ backgroundColor: C.fondApp, paddingTop: 14, paddingBottom: 14 }}>
       {titre ? (
         <Text
           numberOfLines={1}

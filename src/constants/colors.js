@@ -138,8 +138,8 @@ export function teinteTexte(hex, fond = [252, 251, 255]) {
 }
 
 // Les filtres prennent la couleur de l event (Geoffrey, 8 dec. 2026) : fond
-// de puce = teinte a 14 % sur le fond de l app, texte = teinte assombrie a
-// 4,5:1 sur ce fond, puce active = teinte assombrie a 4,5:1 sous du blanc.
+// de puce = teinte a 14 % sur le fond de l app, texte et puce active =
+// teinte exacte de la charte.
 // Le violet de marque garde les valeurs exactes de la charte. Meme regle
 // que teintesFiltres() du site.
 export function teintesFiltres(hex) {
@@ -155,11 +155,12 @@ export function teintesFiltres(hex) {
   const fond = mel(0.14), fond2 = mel(0.08);
   return {
     fond: rgb(fond),
-    texte: teinteTexte(v, fond),
+    // Texte = la couleur de la charte, telle quelle (Geoffrey, 8 dec. 2026).
+    texte: v,
     // La couleur de la charte, telle quelle : la meme que la carte de
     // l event (Geoffrey, 8 dec. 2026), meme sous les 4,5:1 avec le blanc.
     actif: v,
     fond2: rgb(fond2),
-    texte2: teinteTexte(v, fond2),
+    texte2: v,
   };
 }
