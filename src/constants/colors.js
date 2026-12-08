@@ -96,3 +96,68 @@ export const couleurValide = (c) => {
   return COULEURS_EVENT.includes(v) ? v : '';
 };
 export const couleurEvent = (ev) => couleurValide(ev?.color) || colorForType(ev?.event_type);
+
+// La teinte assombrie, en gardant teinte et saturation, jusqu a 4,5:1 sur
+// `fond` (tableau [r, g, b]). Meme calcul que tintTexte() du site
+// (website/event/index.html).
+export function teinteTexte(hex, fond = [252, 251, 255]) {
+  const m = String(hex || '').match(/^#?([0-9a-f]{6})$/i);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const lum = (rr, gg, bb) => 0.2126 * lin(rr) + 0.7152 * lin(gg) + 0.0722 * lin(bb);
+  const lBg = lum(fond[0], fond[1], fond[2]);
+  const ratio = (rr, gg, bb) => {
+    const lFg = lum(rr, gg, bb);
+    return (Math.max(lFg, lBg) + 0.05) / (Math.min(lFg, lBg) + 0.05);
+  };
+  const mx = Math.max(r, g, b) / 255, mn = Math.min(r, g, b) / 255;
+  let L = (mx + mn) / 2;
+  const d = mx - mn;
+  const S = d === 0 ? 0 : d / (1 - Math.abs(2 * L - 1));
+  let H = 0;
+  if (d !== 0) {
+    if (mx === r / 255) H = ((g - b) / 255 / d) % 6;
+    else if (mx === g / 255) H = (b - r) / 255 / d + 2;
+    else H = (r - g) / 255 / d + 4;
+    H *= 60; if (H < 0) H += 360;
+  }
+  const hsl = (h, s2, l) => {
+    const c = (1 - Math.abs(2 * l - 1)) * s2, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m2 = l - c / 2;
+    let rr = 0, gg = 0, bb = 0;
+    if (h < 60) { rr = c; gg = x; } else if (h < 120) { rr = x; gg = c; } else if (h < 180) { gg = c; bb = x; }
+    else if (h < 240) { gg = x; bb = c; } else if (h < 300) { rr = x; bb = c; } else { rr = c; bb = x; }
+    return [Math.round((rr + m2) * 255), Math.round((gg + m2) * 255), Math.round((bb + m2) * 255)];
+  };
+  for (let i = 0; i < 60 && ratio(r, g, b) < 4.5; i++) {
+    L = Math.max(0, L - 0.01);
+    [r, g, b] = hsl(H, S, L);
+  }
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+// Les filtres prennent la couleur de l event (Geoffrey, 8 dec. 2026) : fond
+// de puce = teinte a 14 % sur le fond de l app, texte = teinte assombrie a
+// 4,5:1 sur ce fond, puce active = teinte assombrie a 4,5:1 sous du blanc.
+// Le violet de marque garde les valeurs exactes de la charte. Meme regle
+// que teintesFiltres() du site.
+export function teintesFiltres(hex) {
+  const v = String(hex || '').toUpperCase();
+  if (v === '#7B2FFF' || !/^#[0-9A-F]{6}$/.test(v)) {
+    return { fond: '#E8DEFF', texte: '#7B2FFF', actif: '#7B2FFF', fond2: '#F0ECFA', texte2: '#7B2FFF' };
+  }
+  const n = parseInt(v.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const page = [245, 243, 255];
+  const mel = (a) => c.map((x, i) => Math.round(x * a + page[i] * (1 - a)));
+  const rgb = (t) => `rgb(${t[0]}, ${t[1]}, ${t[2]})`;
+  const fond = mel(0.14), fond2 = mel(0.08);
+  return {
+    fond: rgb(fond),
+    texte: teinteTexte(v, fond),
+    actif: teinteTexte(v, [255, 255, 255]),
+    fond2: rgb(fond2),
+    texte2: teinteTexte(v, fond2),
+  };
+}

@@ -815,7 +815,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
       {((registreProgramme && !erreurChargement) || (lienProgramme && programmeOuvert)) && puceCoursesInfo.length > 0 ? (
         // Pas de marge propre : FiltresGalerie pose deja 8 de padding haut.
         <View style={{ marginHorizontal: -20 }}>
-          <FiltresGalerie courses={puceCoursesInfo} inerte />
+          <FiltresGalerie courses={puceCoursesInfo} inerte teinte={tint} />
         </View>
       ) : null}
 
@@ -861,6 +861,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
     return (
       <View style={{ marginHorizontal: -20 }}>
         <FiltresGalerie
+          teinte={tint}
           titre={titreFiltres}
           courses={puceCourses}
           postes={pucePostes}

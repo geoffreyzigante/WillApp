@@ -23,44 +23,47 @@ import React, { useRef, useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import { C } from '../constants/colors';
+import { C, teintesFiltres } from '../constants/colors';
 import { T } from '../constants/tokens';
 
-const NIVEAU = {
-  // Pastille de la charte : 38 x 12, primaireClair / primaire, plein actif.
-  1: {
-    police: 'Montserrat-SemiBold',
-    taille: 13,
-    hauteur: T.hauteur.pastille,
-    rayon: T.rayon.pastille,
-    padH: 14,
-    fond: T.couleur.primaireClair,
-    texte: T.couleur.primaire,
-    fondActif: T.couleur.primaire,
-    texteActif: '#fff',
-    contourActif: null,
-  },
-  // Sous-niveau de la charte : 30 x 10, fond lavande garde a l etat actif,
-  // contour primaire de 1,5 (Geoffrey, 8 dec. 2026). Primaire sur lavande :
-  // 4,9:1.
-  2: {
-    police: 'Montserrat-SemiBold',
-    taille: 12,
-    hauteur: T.hauteur.pastilleSousNiveau,
-    rayon: T.rayon.pastilleSousNiveau,
-    padH: 11,
-    fond: T.couleur.champFondActif,
-    texte: T.couleur.texteChamp,
-    fondActif: T.couleur.champFondActif,
-    texteActif: T.couleur.primaire,
-    contourActif: T.couleur.primaire,
-  },
-};
+// Les deux niveaux, a la couleur de l event (Geoffrey, 8 dec. 2026) : voir
+// teintesFiltres(). Sans teinte, les valeurs de la charte (violet).
+function niveaux(teinte) {
+  const t = teintesFiltres(teinte);
+  return {
+    // Pastille de la charte : 38 x 12. Fond = teinte a 14 %, plein actif.
+    1: {
+      police: 'Montserrat-SemiBold',
+      taille: 13,
+      hauteur: T.hauteur.pastille,
+      rayon: T.rayon.pastille,
+      padH: 14,
+      fond: t.fond,
+      texte: t.texte,
+      fondActif: t.actif,
+      texteActif: '#fff',
+      contourActif: null,
+    },
+    // Sous-niveau de la charte : 30 x 10, fond garde a l etat actif,
+    // contour de 1,5 (Geoffrey, 8 dec. 2026).
+    2: {
+      police: 'Montserrat-SemiBold',
+      taille: 12,
+      hauteur: T.hauteur.pastilleSousNiveau,
+      rayon: T.rayon.pastilleSousNiveau,
+      padH: 11,
+      fond: t.fond2,
+      texte: T.couleur.texteChamp,
+      fondActif: t.fond2,
+      texteActif: t.texte2,
+      contourActif: t.texte2,
+    },
+  };
+}
 
 const FONDU = 36;
 
-function Puce({ libelle, sous, actif, niveau, inerte = false, onPress, dernier }) {
-  const n = NIVEAU[niveau];
+function Puce({ libelle, sous, actif, n, inerte = false, onPress, dernier }) {
   const deuxLignes = !!sous;
   const Enveloppe = inerte ? View : TouchableOpacity;
   const propsTactiles = inerte ? {} : {
@@ -133,7 +136,7 @@ function Fondu({ cote, visible }) {
   );
 }
 
-function Rangee({ items, actif, niveau, onChange, padH, inerte = false }) {
+function Rangee({ items, actif, n, onChange, padH, inerte = false }) {
   const [largeur, setLargeur] = useState(0);
   const [contenu, setContenu] = useState(0);
   const [x, setX] = useState(0);
@@ -155,7 +158,7 @@ function Rangee({ items, actif, niveau, onChange, padH, inerte = false }) {
             libelle={it.label}
             sous={it.sous}
             actif={!inerte && String(it.key) === String(actif)}
-            niveau={niveau}
+            n={n}
             inerte={inerte}
             dernier={i === items.length - 1}
             onPress={() => onChange(it.key)}
@@ -179,12 +182,15 @@ export function FiltresGalerie({
   onPoste,
   padH = 20,
   inerte = false,
+  // Couleur de l event : les puces la prennent (fond, texte, actif).
+  teinte = null,
 }) {
+  const N = niveaux(teinte);
   if (inerte) {
     if (courses.length < 1) return null;
     return (
       <View style={{ backgroundColor: C.fondApp, paddingTop: 8, paddingBottom: 8 }}>
-        <Rangee items={courses} niveau={1} padH={padH} inerte />
+        <Rangee items={courses} n={N[1]} padH={padH} inerte />
       </View>
     );
   }
@@ -211,7 +217,7 @@ export function FiltresGalerie({
       ) : null}
 
       {avecCourses ? (
-        <Rangee items={courses} actif={courseActive} niveau={1} onChange={onCourse} padH={padH} />
+        <Rangee items={courses} actif={courseActive} n={N[1]} onChange={onCourse} padH={padH} />
       ) : null}
 
       {avecPostes ? (
@@ -219,7 +225,7 @@ export function FiltresGalerie({
           <Rangee
             items={postes}
             actif={posteActif}
-            niveau={avecCourses ? 2 : 1}
+            n={N[avecCourses ? 2 : 1]}
             onChange={onPoste}
             padH={padH}
           />
