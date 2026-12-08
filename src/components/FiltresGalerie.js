@@ -39,7 +39,8 @@ function niveaux(teinte) {
       rayon: T.rayon.pastille,
       padH: 14,
       fond: t.fond,
-      texte: t.texte,
+      // Puce inactive : texte noir de la charte (Geoffrey, 8 dec. 2026).
+      texte: T.couleur.texte,
       fondActif: t.actif,
       texteActif: '#fff',
       contourActif: null,
@@ -53,7 +54,7 @@ function niveaux(teinte) {
       rayon: T.rayon.pastilleSousNiveau,
       padH: 11,
       fond: t.fond2,
-      texte: T.couleur.texteChamp,
+      texte: T.couleur.texte,
       fondActif: t.fond2,
       texteActif: t.texte2,
       contourActif: t.actif,
