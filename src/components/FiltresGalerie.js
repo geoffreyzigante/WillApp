@@ -38,9 +38,9 @@ const NIVEAU = {
     // les deux niveaux est conserve, donc la hierarchie ne bouge pas.
     taille: 13,
     hauteur: 34,
-    // Valeur explicite plutot que hauteur / 2 : 17, dans l echelle, et qui ne
-    // derive plus si la hauteur change.
-    rayon: 17,
+    // Charte : pastille = rectangle arrondi de 12, plus de pilule
+    // (Geoffrey, 8 dec. 2026). Meme valeur que le site.
+    rayon: 12,
     padH: 14,
     // C.pillBg, la valeur de la charte — et non le #EDE4FF pose en dur dans
     // l ecran : deux violets a deux points d ecart sur la meme ligne.
@@ -62,7 +62,7 @@ const NIVEAU = {
     // premier, pas le fait de passer sous le seuil de lisibilite.
     taille: 11.5,
     hauteur: 28,
-    rayon: 14,
+    rayon: 12,
     padH: 10,
     // Blanc, et non un gris clair : sur le fond lavande de l app (#F5F3FF),
     // un #F6F4FA ne se distingue pas du fond. La hierarchie reste portee par
@@ -86,13 +86,9 @@ function Puce({ libelle, sous, compte, actif, niveau, inerte = false, onPress })
   // premier rang, et dessous ce qui sert au moment ou l on regarde — l heure
   // de depart et le denivele avant l event, le nombre de photos apres.
   const deuxLignes = !!sous;
-  // RAYON. Une pilule prend la moitie de sa hauteur : 17 sur une puce de 34,
-  // soit un point de l echelle. Sur deux lignes la puce monte a 46, donc 23 —
-  // cinq points au-dela de 18, la plus grande valeur de l echelle. Le 999
-  // cesse d etre conforme des que la puce grandit, sans que rien le signale.
-  // On pose donc des valeurs explicites : 18 sur deux lignes, et la moitie de
-  // la hauteur fixe sur une ligne, qui reste dans l echelle.
-  const rayon = deuxLignes ? 18 : n.rayon;
+  // RAYON. Rectangle arrondi de 12 (charte, 8 dec. 2026), sur une ligne comme
+  // sur deux : contrairement a la pilule, il ne depend pas de la hauteur.
+  const rayon = n.rayon;
   const Enveloppe = inerte ? View : TouchableOpacity;
   const propsTactiles = inerte ? {} : {
     onPress: () => {
@@ -111,7 +107,7 @@ function Puce({ libelle, sous, compte, actif, niveau, inerte = false, onPress })
         paddingHorizontal: n.padH,
         // 10 et non 8 : sur deux lignes, 8 serrait le texte contre le bord
         // haut et bas de la pastille (user 2026-10-26). La puce passe de 46 a
-        // 50 pt ; le rayon 18 reste dans l echelle, une pilule demanderait 25.
+        // 50 pt.
         paddingVertical: deuxLignes ? 10 : 0,
         borderRadius: rayon,
         backgroundColor: actif ? n.fondActif : n.fond,

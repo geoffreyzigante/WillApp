@@ -37,7 +37,8 @@ export const T = {
     champ: 12,
     bloc: 14,
     carte: 18,
-    pastille: 999
+    pastille: 12,
+    _notePastille: "Puces de filtre : rectangle arrondi de 12, plus de pilule (Geoffrey, 8 dec. 2026). Le rond « Mes photos » reste un cercle : c est un avatar, pas une pastille."
   },
   hauteur: {
     champ: 50,
