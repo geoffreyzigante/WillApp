@@ -756,7 +756,9 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
             hitSlop={14}
             accessibilityRole="button"
             accessibilityLabel={isFollowing ? 'Ne plus suivre cet event' : 'Suivre cet event pour être notifié'}
-            style={{ position: 'absolute', top: 10, right: 14, zIndex: 10 }}
+            // Axe du chevron (12 + 44/2 = 34 du bord droit), 4 plus haut
+            // qu avant (Geoffrey, 8 dec. 2026).
+            style={{ position: 'absolute', top: 6, right: 22, zIndex: 10 }}
           >
             <Svg width={24} height={21} viewBox="-1 -1.5 22.78 20.61"
               fill={isFollowing ? '#fff' : 'none'} stroke="#fff" strokeWidth={1.8}
