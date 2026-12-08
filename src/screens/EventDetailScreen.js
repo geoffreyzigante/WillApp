@@ -170,7 +170,13 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
   // les vrais filtres (signale le 25 nov 2026). Tant qu on ne sait pas, on
   // ne montre ni l un ni l autre.
   const registreProgramme = !loading && photos.length === 0;
-  const avecPhotos = !loading && !erreurChargement && photos.length > 0;
+  // La carte, elle, n attend pas : un event passe a presque toujours ses
+  // photos, elle part donc repliee pendant le chargement plutot que de
+  // montrer l etat vide puis de se replier sous les yeux du coureur
+  // (Geoffrey, 8 dec. 2026, meme regle que le site). Aucune photo a
+  // l arrivee : elle se deplie.
+  const avecPhotos = !erreurChargement
+    && (loading ? (photos.length > 0 || !upcoming) : photos.length > 0);
   const replie = avecPhotos && heroReplie;
   // Programme : seulement une fois les photos arrivees (avant, la fiche des
   // courses est deja affichee sous la carte) et s il y a des courses.
