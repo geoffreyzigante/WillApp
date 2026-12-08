@@ -1,94 +1,67 @@
 // Les filtres de la galerie d un event : la course, puis le poste.
 //
-// Avant, deux menus deroulants cote a cote (RaceDropdown). Choisir une
-// course demandait trois gestes — ouvrir, lire, choisir — et le second menu
-// n avait pas d autre role que de repeter l operation pour le poste. En
-// puces, c est un seul tap, et toutes les options sont lisibles sans rien
-// ouvrir : c est ce que font Google Photos et Instagram.
+// MEME STRUCTURE QUE LE SITE (website/event/index.html, buildRaceDropdown et
+// updateKmRow, 8 dec. 2026) — Geoffrey compare les deux ecran contre ecran :
 //
-// Deux niveaux, deux styles (choix user 2026-10-20, variante typographique) :
-//   - niveau 1, la COURSE  : 10.5 px SemiBold, violet. Le filtre principal.
-//   - niveau 2, le POSTE   : 9 px Medium, gris. Visiblement subordonne, sans
-//     ajouter ni bande de couleur ni icone ni indentation — rien n est pose
-//     en plus a l ecran, c est la graisse qui classe.
-// Le compte de photos est colle a chaque puce : un poste a 3 photos ne
-// merite pas un tap, et ca se voit avant de taper.
+//   - Une seule course : ce n est pas un choix, c est un TITRE. Son nom
+//     au-dessus d une rangee unique : « Tous les postes », les postes, puis
+//     « Divers » s il y en a. Puces de niveau 1.
+//   - Plusieurs courses : rangee 1 = « Tous » et chaque course (Divers
+//     compris). Sous une course choisie, rangee 2 = ses postes, en
+//     SOUS-NIVEAU de la charte (30 x 10, fond lavande, actif cercle de
+//     primaire). Deux rangees au meme violet plein se lisaient comme un seul
+//     niveau.
+//   - Pas de nombres sur les puces : ils brouillaient la lecture.
 //
-// Le tri et les favoris ne sont plus ici : ce sont des actions, pas des
-// filtres, et ils ont rejoint la recherche de dossard en bas d ecran (user
-// 2026-10-20). La barre ne porte plus que ce qui filtre.
+// Les bords d une rangee qui defile s effacent en fondu, a gauche des qu on
+// a defile, a droite tant qu il reste des puces (meme regle que le site).
 //
-// La rangee des postes n existe que si la course choisie en compte plus d un
-// — sinon elle ne filtrerait rien. Et quand l event n a qu une seule course,
-// les postes remontent au niveau 1 : il n y a rien a hierarchiser.
+// Avant l event, la meme rangee sert de fiche des courses (`inerte`) : deux
+// lignes, nom puis horaire et denivele, rien de cliquable.
 
-import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useRef, useState, useEffect } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { C } from '../constants/colors';
+import { T } from '../constants/tokens';
 
 const NIVEAU = {
+  // Pastille de la charte : 38 x 12, primaireClair / primaire, plein actif.
   1: {
     police: 'Montserrat-SemiBold',
-    // 13, et 11,5 pour la seconde ligne (taille - 1,5). Apple fixe le plancher
-    // de lisibilite a 11 pt : a 12, la seconde ligne tombait a 10,5, et elle
-    // porte les horaires de depart et les comptes de photos — de l information
-    // qu on doit lire, pas un libelle qu on reconnait. L ecart de 1,5 pt entre
-    // les deux niveaux est conserve, donc la hierarchie ne bouge pas.
     taille: 13,
-    hauteur: 34,
-    // Charte : pastille = rectangle arrondi de 12, plus de pilule
-    // (Geoffrey, 8 dec. 2026). Meme valeur que le site.
-    rayon: 12,
+    hauteur: T.hauteur.pastille,
+    rayon: T.rayon.pastille,
     padH: 14,
-    // C.pillBg, la valeur de la charte — et non le #EDE4FF pose en dur dans
-    // l ecran : deux violets a deux points d ecart sur la meme ligne.
-    fond: C.pillBg,
-    texte: C.primary,
-    fondActif: C.primary,
+    fond: T.couleur.primaireClair,
+    texte: T.couleur.primaire,
+    fondActif: T.couleur.primaire,
     texteActif: '#fff',
-    // Le compte est une quantite, pas un nom : il prend le gris de texte
-    // courant (C.textSoft, 6,04:1 sur la pastille) pour qu on lise d abord
-    // la course. Actif, tout passe en clair : C.pillBg donne 4,75:1 sur le
-    // violet plein, juste au-dessus du seuil.
-    compte: C.textSoft,
-    compteActif: C.pillBg,
+    contourActif: null,
   },
+  // Sous-niveau de la charte : 30 x 10, fond lavande garde a l etat actif,
+  // contour primaire de 1,5 (Geoffrey, 8 dec. 2026). Primaire sur lavande :
+  // 4,9:1.
   2: {
-    police: 'Montserrat-Medium',
-    // 11,5, et 11 pour le compte (taille - 0,5) : meme plancher. C est la
-    // graisse, la couleur et la taille relative qui subordonnent ce niveau au
-    // premier, pas le fait de passer sous le seuil de lisibilite.
-    taille: 11.5,
-    hauteur: 28,
-    rayon: 12,
-    padH: 10,
-    // Blanc, et non un gris clair : sur le fond lavande de l app (#F5F3FF),
-    // un #F6F4FA ne se distingue pas du fond. La hierarchie reste portee par
-    // la taille et la graisse du texte.
-    fond: C.bg,
-    // Le libelle du poste passe a l encre : son compte prenant le gris, les
-    // deux seraient devenus identiques si le libelle restait gris lui aussi.
-    // L encre sur blanc reste en retrait du violet sur pastille, qui porte
-    // le niveau 1.
-    texte: '#1A1426',
-    fondActif: '#1A1426',
-    texteActif: '#fff',
-    compte: C.textSoft,
-    compteActif: C.pillBg,
+    police: 'Montserrat-SemiBold',
+    taille: 12,
+    hauteur: T.hauteur.pastilleSousNiveau,
+    rayon: T.rayon.pastilleSousNiveau,
+    padH: 11,
+    fond: T.couleur.champFondActif,
+    texte: T.couleur.texteChamp,
+    fondActif: T.couleur.champFondActif,
+    texteActif: T.couleur.primaire,
+    contourActif: T.couleur.primaire,
   },
 };
 
-function Puce({ libelle, sous, compte, actif, niveau, inerte = false, onPress }) {
+const FONDU = 36;
+
+function Puce({ libelle, sous, actif, niveau, inerte = false, onPress, dernier }) {
   const n = NIVEAU[niveau];
-  // Deux lignes des qu une seconde ligne est fournie : le nom de course au
-  // premier rang, et dessous ce qui sert au moment ou l on regarde — l heure
-  // de depart et le denivele avant l event, le nombre de photos apres.
   const deuxLignes = !!sous;
-  // RAYON. Rectangle arrondi de 12 (charte, 8 dec. 2026), sur une ligne comme
-  // sur deux : contrairement a la pilule, il ne depend pas de la hauteur.
-  const rayon = n.rayon;
   const Enveloppe = inerte ? View : TouchableOpacity;
   const propsTactiles = inerte ? {} : {
     onPress: () => {
@@ -105,16 +78,18 @@ function Puce({ libelle, sous, compte, actif, niveau, inerte = false, onPress })
       style={{
         height: deuxLignes ? undefined : n.hauteur,
         paddingHorizontal: n.padH,
-        // 10 et non 8 : sur deux lignes, 8 serrait le texte contre le bord
-        // haut et bas de la pastille (user 2026-10-26). La puce passe de 46 a
-        // 50 pt.
+        // Fiche des courses (deux lignes) : 10 de marge verticale, sinon le
+        // texte touchait les bords (user 2026-10-26).
         paddingVertical: deuxLignes ? 10 : 0,
-        borderRadius: rayon,
+        borderRadius: n.rayon,
         backgroundColor: actif ? n.fondActif : n.fond,
-        flexDirection: deuxLignes ? 'column' : 'row',
+        // Contour toujours present, transparent au repos : la puce ne change
+        // pas de largeur en devenant active.
+        borderWidth: n.contourActif ? 1.5 : 0,
+        borderColor: actif && n.contourActif ? n.contourActif : 'transparent',
         alignItems: deuxLignes ? 'flex-start' : 'center',
         justifyContent: 'center',
-        marginRight: 6,
+        marginRight: dernier ? 0 : 8,
       }}
     >
       <Text style={{ fontFamily: n.police, fontSize: n.taille, color: actif ? n.texteActif : n.texte }}>
@@ -126,70 +101,76 @@ function Puce({ libelle, sous, compte, actif, niveau, inerte = false, onPress })
             fontFamily: 'Montserrat-Medium',
             fontSize: n.taille - 1.5,
             marginTop: 1,
-            color: actif ? n.compteActif : n.compte,
+            color: C.textSoft,
           }}
         >
           {sous}
         </Text>
       ) : null}
-      {!deuxLignes && compte != null && (
-        // Pas d opacite sur le compte : a 55 % le violet tombait a 2,35:1 sur
-        // la pastille et le gris a 2,54:1 sur le blanc, tres en dessous des
-        // 4,5:1 exiges. C est la graisse et la taille qui le mettent en
-        // retrait, pas la transparence.
-        <Text
-          style={{
-            fontFamily: 'Montserrat-Medium',
-            fontSize: n.taille - 0.5,
-            marginLeft: 5,
-            color: actif ? n.compteActif : n.compte,
-          }}
-        >
-          {compte}
-        </Text>
-      )}
     </Enveloppe>
   );
 }
 
-function Rangee({ items, actif, niveau, onChange, padH, inerte = false }) {
+// Un fondu de bord, qui apparait et disparait en 200 ms.
+function Fondu({ cote, visible }) {
+  const o = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(o, { toValue: visible ? 1 : 0, duration: 200, useNativeDriver: true }).start();
+  }, [visible]);
+  const gauche = cote === 'g';
   return (
-    <View>
+    <Animated.View
+      pointerEvents="none"
+      style={{ position: 'absolute', top: 0, bottom: 0, width: FONDU, opacity: o, [gauche ? 'left' : 'right']: 0 }}
+    >
+      <LinearGradient
+        colors={gauche ? [C.fondApp, `${C.fondApp}00`] : [`${C.fondApp}00`, C.fondApp]}
+        start={{ x: 0, y: 0.5 }}
+        end={{ x: 1, y: 0.5 }}
+        style={{ flex: 1 }}
+      />
+    </Animated.View>
+  );
+}
+
+function Rangee({ items, actif, niveau, onChange, padH, inerte = false }) {
+  const [largeur, setLargeur] = useState(0);
+  const [contenu, setContenu] = useState(0);
+  const [x, setX] = useState(0);
+  const max = contenu - largeur;
+  return (
+    <View onLayout={e => setLargeur(e.nativeEvent.layout.width)}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: padH, paddingRight: padH + 24 }}
+        contentContainerStyle={{ paddingHorizontal: padH }}
         keyboardShouldPersistTaps="handled"
+        onContentSizeChange={w => setContenu(w)}
+        onScroll={e => setX(e.nativeEvent.contentOffset.x)}
+        scrollEventThrottle={32}
       >
-        {items.map(it => (
+        {items.map((it, i) => (
           <Puce
             key={String(it.key)}
             libelle={it.label}
             sous={it.sous}
-            compte={it.count}
             actif={!inerte && String(it.key) === String(actif)}
             niveau={niveau}
             inerte={inerte}
+            dernier={i === items.length - 1}
             onPress={() => onChange(it.key)}
           />
         ))}
       </ScrollView>
-      {/* Une puce coupee net au bord droit se lit comme un defaut d affichage,
-          pas comme une invitation a faire defiler. Le degrade vers le fond
-          dit qu il y a une suite. Pose en overlay : il ne doit pas intercepter
-          le geste de defilement. */}
-      <LinearGradient
-        pointerEvents="none"
-        colors={[`${C.fondApp}00`, C.fondApp]}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 28 }}
-      />
+      <Fondu cote="g" visible={max > 1 && x > 1} />
+      <Fondu cote="d" visible={max > 1 && x < max - 1} />
     </View>
   );
 }
 
 export function FiltresGalerie({
+  // Une seule course : son nom, en titre au-dessus de la rangee des postes.
+  titre = null,
   courses = [],
   postes = [],
   courseActive = 'all',
@@ -197,34 +178,53 @@ export function FiltresGalerie({
   onCourse,
   onPoste,
   padH = 20,
-  // Avant l event il n y a aucune photo, donc rien a filtrer : la meme rangee
-  // sert alors de fiche des courses. Elle n est pas cliquable, ne porte pas de
-  // « Toutes » et n affiche aucun actif (fusion user 2026-10-26).
   inerte = false,
 }) {
-  // Un seul niveau a afficher : les postes prennent la place des courses,
-  // dans le style du niveau 1. Rien a hierarchiser avec une seule rangee.
-  const seulementPostes = courses.length <= 1 && postes.length > 1;
-  const rangee1 = seulementPostes ? postes : courses;
-  const actif1 = seulementPostes ? posteActif : courseActive;
-  const change1 = seulementPostes ? onPoste : onCourse;
-  const rangee2 = seulementPostes ? [] : postes;
+  if (inerte) {
+    if (courses.length < 1) return null;
+    return (
+      <View style={{ backgroundColor: C.fondApp, paddingTop: 8, paddingBottom: 8 }}>
+        <Rangee items={courses} niveau={1} padH={padH} inerte />
+      </View>
+    );
+  }
 
-  // SEUIL, derive de la regle commune de la page event : un niveau de CHOIX
-  // n existe qu a partir de deux options, sinon il ne filtre rien ; un
-  // PROGRAMME n est pas un choix, et une course unique reste a annoncer.
-  // Ce n est donc pas deux cas mais une seule regle, lue des deux cotes.
-  if (rangee1.length < (inerte ? 1 : 2)) return null;
+  const avecCourses = courses.length >= 2;
+  const avecPostes = postes.length >= 2;
+  if (!titre && !avecCourses && !avecPostes) return null;
 
   return (
     <View style={{ backgroundColor: C.fondApp, paddingTop: 8, paddingBottom: 8 }}>
-      <Rangee items={rangee1} actif={actif1} niveau={1} onChange={change1} padH={padH} inerte={inerte} />
+      {titre ? (
+        <Text
+          numberOfLines={1}
+          style={{
+            fontFamily: 'Montserrat-SemiBold',
+            fontSize: T.typo.champ?.taille || 15,
+            color: T.couleur.texte,
+            paddingHorizontal: padH,
+            marginBottom: avecPostes ? 10 : 0,
+          }}
+        >
+          {titre}
+        </Text>
+      ) : null}
 
-      {rangee2.length > 1 && (
-        <View style={{ marginTop: 8 }}>
-          <Rangee items={rangee2} actif={posteActif} niveau={2} onChange={onPoste} padH={padH} />
+      {avecCourses ? (
+        <Rangee items={courses} actif={courseActive} niveau={1} onChange={onCourse} padH={padH} />
+      ) : null}
+
+      {avecPostes ? (
+        <View style={{ marginTop: avecCourses ? 10 : 0 }}>
+          <Rangee
+            items={postes}
+            actif={posteActif}
+            niveau={avecCourses ? 2 : 1}
+            onChange={onPoste}
+            padH={padH}
+          />
         </View>
-      )}
+      ) : null}
     </View>
   );
 }

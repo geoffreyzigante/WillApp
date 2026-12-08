@@ -71,7 +71,7 @@ export const PhotoCell = React.memo(function PhotoCell({ photo, size, onPress, s
             contentFit="cover"
             cachePolicy="memory-disk"
             priority="low"
-            transition={150}
+            transition={200}
             recyclingKey={`${photo.id}-${essai}`}
             onError={(e) => {
               console.warn('[gallery] image load failed:', photo.uri, e?.error || e);

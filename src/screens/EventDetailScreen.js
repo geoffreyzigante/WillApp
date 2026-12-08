@@ -15,7 +15,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 import { GridErrorBoundary } from '../components/GridErrorBoundary';
 import { EtatVidePhotos } from '../components/EtatVidePhotos';
-import { CtaWill, CtaWill2 } from '../components/CtaWill';
+import { CtaWill } from '../components/CtaWill';
 import { Icon } from '../components/Icon';
 import { SkeletonCell } from '../components/SkeletonCell';
 import { FavStar } from '../components/FavStar';
@@ -33,6 +33,30 @@ import { lh } from '../constants/typo';
 import { GrainViolet } from '../components/GrainViolet';
 
 const { width: SCREEN_W } = Dimensions.get('window');
+// Les photos qu aucune course ne revendique. Meme sentinelle que le site
+// (CLE_DIVERS = "none") : une valeur d interface, jamais une donnee.
+const CLE_DIVERS = 'none';
+
+// Un lien de la carte d event (Site, Itineraire, Programme) : une colonne
+// qui se touche en entier, pastille de 32 au-dessus du libelle. Memes
+// valeurs que le site sur telephone (.hero-liens-m .cta2, 8 dec. 2026).
+function LienCarte({ label, icone, onPress, accessibilityLabel, accessibilityState }) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || label}
+      accessibilityState={accessibilityState}
+      style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 6 }}
+    >
+      <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' }}>
+        {icone}
+      </View>
+      <Text style={{ color: '#fff', fontFamily: 'Montserrat-Medium', fontSize: 13 }} numberOfLines={1}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
 
 export function EventDetailScreen(props) {
   return (
@@ -107,6 +131,14 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
   const kmIndicatorInitRef = useRef(false);
   const kmRowAnim = useRef(new Animated.Value(0)).current;
   const [showUnfollowConfirm, setShowUnfollowConfirm] = useState(false);
+  // Carte repliable, comme le site sur telephone (activerHeroRepliable,
+  // 8 dec. 2026) : quand l event a des photos, ce sont elles qu on vient
+  // voir. La carte se replie sur la date et le nom ; un chevron deplie le
+  // lieu, Site, Itineraire et Programme. Sans photos, rien ne se replie.
+  const [heroReplie, setHeroReplie] = useState(true);
+  // « Programme » : un lien de la carte, qui deplie la fiche des courses
+  // une fois les photos arrivees.
+  const [programmeOuvert, setProgrammeOuvert] = useState(false);
   // Audit coureur 5 -- loadPhotos avalait TOUTE erreur en liste vide, et la
   // liste vide s affichait « Reviens le jour de l event ». Une panne reseau
   // sur une course deja courue racontait donc au coureur que sa course
@@ -138,6 +170,16 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
   // les vrais filtres (signale le 25 nov 2026). Tant qu on ne sait pas, on
   // ne montre ni l un ni l autre.
   const registreProgramme = !loading && photos.length === 0;
+  const avecPhotos = !loading && !erreurChargement && photos.length > 0;
+  const replie = avecPhotos && heroReplie;
+  // Programme : seulement une fois les photos arrivees (avant, la fiche des
+  // courses est deja affichee sous la carte) et s il y a des courses.
+  const evDistancesProg = Array.isArray(event.distances) ? event.distances : [];
+  const lienProgramme = avecPhotos && evDistancesProg.length > 0;
+  const basculerHero = () => {
+    LayoutAnimation.configureNext(LayoutAnimation.create(240, 'easeInEaseOut', 'opacity'));
+    setHeroReplie(v => !v);
+  };
 
   // Bandeau visiteur, meme regle que le site (event/index.html, selfieMasque,
   // 25 nov 2026). Le selfie n agit que vers l avant : la reconnaissance tourne
@@ -262,13 +304,25 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
     setVisibleCount(PAGE_SIZE);
   }, [activeRaceFilter, activeKmFilter]);
 
+  // Le poste n est plus remis a zero ici : avec « Divers » parmi les postes,
+  // choisir un poste change aussi la course (vers la vraie course), et cet
+  // effet effacait le poste qu on venait de toucher. onCourse remet deja le
+  // poste a « Tous ».
   useEffect(() => {
-    setActiveKmFilter('all');
     kmIndicatorInitRef.current = false;
     kmTabLayoutsRef.current = {};
   }, [activeRaceFilter]);
 
   const photoRaceKey = (p) => (p && p.race_distance_id) ? String(p.race_distance_id) : (p && p.race ? String(p.race) : null);
+
+  // Les photos d une selection : la seule regle, comme photosDeLaSelection()
+  // du site. « none » (CLE_DIVERS) = les photos sans course.
+  const photosDeLaSelection = (key) => {
+    const k = String(key);
+    if (k === 'all') return photos;
+    if (k === CLE_DIVERS) return photos.filter(p => !photoRaceKey(p));
+    return photos.filter(p => photoRaceKey(p) === k);
+  };
 
   const uniqueRaces = (() => {
     const keys = Array.from(new Set(photos.map(photoRaceKey).filter(Boolean)));
@@ -326,25 +380,36 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
 
   const libellePoste = (k) => (k === '0' ? 'Départ' : k === 'arrivee' ? 'Arrivée' : `km ${k}`);
 
-  const puceCourses = useMemo(() => {
-    if (uniqueRaces.length <= 1) return [];
-    // Le compte passe en SECONDE LIGNE et non plus colle au libelle (fusion
-    // user 2026-10-26) : la rangee ne sert plus seulement a filtrer, elle
-    // remplace la fiche des courses. « Toutes » en porte une aussi, sans quoi
-    // elle ferait 34 pt a cote de voisines a 46.
-    const nPhotos = (n) => `${n} photo${n > 1 ? 's' : ''}`;
-    return [
-      { key: 'all', label: 'Toutes', sous: nPhotos(photos.length) },
-      ...uniqueRaces.map(r => {
-        const n = photos.filter(p => photoRaceKey(p) === String(r)).length;
-        return {
-          key: String(r),
-          label: majusculePremiere(raceTabLabel(String(r))),
-          sous: nPhotos(n),
-        };
-      }),
-    ];
+  // LES COURSES, meme regle que le site (coursesMosaiqueItems, diversEnPoste,
+  // coursesRangee1 dans website/event/index.html, 8 dec. 2026).
+  //
+  // « Divers » n est pas une epreuve : ce sont les photos qu aucune course ne
+  // revendique, pendant du dossier du meme nom cote photographe. Avec UNE
+  // seule vraie course, il descend parmi les postes et la page se lit comme
+  // une course unique. Avec plusieurs, il reste une course de la rangee 1.
+  const itemsCourses = useMemo(() => {
+    const items = uniqueRaces.map(r => ({
+      key: String(r),
+      label: majusculePremiere(raceTabLabel(String(r))),
+      divers: false,
+    }));
+    if (photos.some(p => !photoRaceKey(p))) items.push({ key: CLE_DIVERS, label: 'Divers', divers: true });
+    return items;
   }, [photos, uniqueRaces, raceLabelById, event.distances]);
+  const diversPoste = itemsCourses.length === 2 && itemsCourses.some(c => c.divers);
+  const coursesRangee1 = diversPoste ? itemsCourses.filter(c => !c.divers) : itemsCourses;
+  // Une seule course : ce n est pas un choix, c est un titre.
+  const courseUnique = coursesRangee1.length === 1;
+  const titreFiltres = courseUnique ? coursesRangee1[0].label : null;
+  const surDivers = diversPoste && activeRaceFilter === CLE_DIVERS;
+  const cleCourseReelle = diversPoste ? coursesRangee1[0].key : null;
+
+  // Rangee 1 : « Tous » puis chaque course, sans nombres — ils brouillaient
+  // la lecture (site, 8 dec. 2026).
+  const puceCourses = useMemo(() => {
+    if (coursesRangee1.length < 2) return [];
+    return [{ key: 'all', label: 'Tous' }, ...coursesRangee1];
+  }, [coursesRangee1]);
 
   // AVANT L EVENT : la meme rangee, en fiche. Il n y a aucune photo, donc
   // rien a filtrer, mais les courses existent deja et c est ce qu on vient
@@ -399,23 +464,29 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
   // Exception : un event dont les photos n ont aucune course assignee, ou
   // n en a qu une. Il n y a alors qu un seul parcours possible, donc aucune
   // ambiguite : les postes sont la seule rangee, au niveau 1.
+  //
+  // Course unique (titre) : une seule rangee, « Tous les postes », les postes
+  // de la vraie course, puis « Divers ». Un km porte par une photo sans
+  // course reste dans Divers.
   const pucePostes = useMemo(() => {
-    const courseUnique = uniqueRaces.length <= 1;
-    if (!courseUnique && activeRaceFilter === 'all') return [];
-    const base = courseUnique
-      ? photos
-      : photos.filter(p => photoRaceKey(p) === activeRaceFilter);
-    const kms = kmsDesPhotos(base);
+    if (courseUnique) {
+      const kms = kmsDesPhotos(diversPoste ? photosDeLaSelection(cleCourseReelle) : photos);
+      const avecKms = kms.length > 1;
+      if (!avecKms && !diversPoste) return [];
+      return [
+        { key: 'all', label: 'Tous les postes' },
+        ...(avecKms ? kms.map(k => ({ key: k, label: libellePoste(k) })) : []),
+        ...(diversPoste ? [{ key: 'divers', label: 'Divers' }] : []),
+      ];
+    }
+    if (activeRaceFilter === 'all') return [];
+    const kms = kmsDesPhotos(photosDeLaSelection(activeRaceFilter));
     if (kms.length <= 1) return [];
     return [
-      { key: 'all', label: 'Tous', count: base.length },
-      ...kms.map(k => ({
-        key: k,
-        label: libellePoste(k),
-        count: base.filter(p => String(p.km) === k).length,
-      })),
+      { key: 'all', label: 'Tous les postes' },
+      ...kms.map(k => ({ key: k, label: libellePoste(k) })),
     ];
-  }, [photos, activeRaceFilter, uniqueRaces]);
+  }, [photos, activeRaceFilter, courseUnique, diversPoste, cleCourseReelle]);
 
   // Sans cette remise a zero, un poste choisi puis un retour sur « Toutes »
   // laissait la galerie filtree par un poste dont la rangee avait disparu :
@@ -463,9 +534,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
   }, [activeKmFilter, activeRaceFilter, kmsForActiveRace.length]);
 
   const filteredPhotos = (() => {
-    let list = activeRaceFilter === 'all'
-      ? photos
-      : photos.filter(p => photoRaceKey(p) === activeRaceFilter);
+    let list = photosDeLaSelection(activeRaceFilter);
     // Le poste se filtre meme sans course selectionnee : quand l event n a
     // qu une course, elle n est jamais "choisie" mais ses postes sont bien
     // le filtre affiche (rangee de niveau 1).
@@ -559,23 +628,44 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
               pointerEvents="none"
             />
           ) : null}
-          <View style={[s.eventCardCenter, { paddingRight: 84, paddingVertical: 16 }]}>
+          <View style={[s.eventCardCenter, { paddingRight: avecPhotos ? 12 : 84, paddingTop: 16, paddingBottom: replie ? 18 : 16 }]}>
             {/* Trois lignes sont devenues deux (user 2026-10-20) : le lieu
                 suit la date, le type suit le nom. La hero perd la hauteur
                 d une ligne sans rien perdre de son contenu. */}
             {/* Meme ecriture que le hero du site : date en capitales espacees,
                 titre, puis « lieu | type » sur une ligne, sans pastille. */}
-            <Text style={[s.eventDate, { fontSize: 12, letterSpacing: 1.4, opacity: 1 }]} numberOfLines={1}>
+            <Text style={[s.eventDate, { fontSize: 12, letterSpacing: 1.4, opacity: 1, paddingRight: avecPhotos ? 72 : 0 }]} numberOfLines={1}>
               {formatDateLong(event.event_date, event.event_date_end)}
             </Text>
-            <Text
-              style={[s.eventName, { fontSize: 22, lineHeight: 27 }]}
-              numberOfLines={2}
-              ellipsizeMode="tail"
-            >
-              {event.name}
-            </Text>
-            {(cityLabel(event.location) || event.event_type) ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Text
+                style={[s.eventName, { fontSize: 22, lineHeight: 27, flex: 1 }]}
+                numberOfLines={2}
+                ellipsizeMode="tail"
+              >
+                {event.name}
+              </Text>
+              {avecPhotos ? (
+                // Chevron sur la ligne du nom, replie comme deplie : 44 de
+                // cible, pastille de 32 au rayon 10 (meme pastille que Site
+                // et Itineraire).
+                <TouchableOpacity
+                  onPress={basculerHero}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: !replie }}
+                  accessibilityLabel={replie ? "Afficher les infos de l'event" : "Masquer les infos de l'event"}
+                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: 4 }}
+                >
+                  <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' }}>
+                    <Svg width={14} height={8} viewBox="0 0 14 8" fill="none" style={{ transform: [{ rotate: replie ? '0deg' : '180deg' }] }}>
+                      <Path d="M1 1l6 6 6-6" stroke="#fff" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+                    </Svg>
+                  </View>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+            {!replie && (cityLabel(event.location) || event.event_type) ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
                 {cityLabel(event.location) ? (
                   <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-Medium', flexShrink: 0, maxWidth: '70%' }} numberOfLines={1}>
@@ -592,50 +682,52 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                 ) : null}
               </View>
             ) : null}
-            {(mapQuery || event.website) ? (
+            {!replie && (mapQuery || event.website || lienProgramme) ? (
               <>
                 <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.25)', marginTop: 14, marginBottom: 12 }} />
-                {/* LES DEUX ACTIONS, a la place du chevron « Infos pratiques »
-                    (fusion user 2026-10-26). Le panneau qu il ouvrait n existe
-                    plus : les courses sont passees dans la rangee de filtres,
-                    qui les porte deja. Restent les deux sorties, et elles
-                    tiennent sur la ligne qu occupait le chevron.
-
-                    Alignees a GAUCHE comme tout le reste du hero, et non
-                    centrees : les 84 pt de marge droite sont la reserve du
-                    compte a rebours, et une rangee centree la mangeait — « J-16 »
-                    arrivait a 4 pt du libelle (mesure en maquette).
-
-                    « Site » et non « Site organisateur » : meme a gauche, les
-                    deux libelles complets plus le filet ne laissaient pas la
-                    place. Le globe porte le sens. */}
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                {/* Site, Itineraire et Programme en colonnes egales, icone
+                    au-dessus du libelle, toute la colonne se touche : comme la
+                    fiche d un lieu dans Google Maps, et comme le site sur
+                    telephone (8 dec. 2026). En ligne, les trois demandaient
+                    plus que la largeur et Programme passait a la ligne. */}
+                <View style={{ flexDirection: 'row', gap: 8 }}>
                   {event.website ? (
-                    <CtaWill2
+                    <LienCarte
                       label="Site"
                       onPress={openWebsite}
-                      variante="blanc"
+                      accessibilityLabel="Ouvrir le site de l organisateur"
                       icone={(
                         <Svg width={13} height={13} viewBox="0 0 12 12" fill="none">
                           <Path d="M2 10L10 2M3.5 2H10v6.5" stroke="#fff" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
                         </Svg>
                       )}
-                      accessibilityLabel="Ouvrir le site de l organisateur"
                     />
                   ) : null}
-                  {(mapQuery && event.website) ? (
-                    <View style={{ width: 1, height: 20, marginHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.4)' }} />
-                  ) : null}
                   {mapQuery ? (
-                    <CtaWill2
+                    <LienCarte
                       label="Itinéraire"
                       onPress={() => {
                         const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
                         Linking.openURL(url).catch(() => {});
                       }}
-                      variante="blanc"
-                      icone={<Icon.Itineraire size={15} color="#fff" />}
                       accessibilityLabel={`Itineraire vers ${mapQuery}`}
+                      icone={<Icon.Itineraire size={15} color="#fff" />}
+                    />
+                  ) : null}
+                  {lienProgramme ? (
+                    <LienCarte
+                      label="Programme"
+                      onPress={() => {
+                        LayoutAnimation.configureNext(LayoutAnimation.create(240, 'easeInEaseOut', 'opacity'));
+                        setProgrammeOuvert(v => !v);
+                      }}
+                      accessibilityLabel={programmeOuvert ? 'Masquer le programme' : 'Afficher le programme'}
+                      accessibilityState={{ expanded: programmeOuvert }}
+                      icone={(
+                        <Svg width={13} height={8} viewBox="0 0 14 8" fill="none" style={{ transform: [{ rotate: programmeOuvert ? '180deg' : '0deg' }] }}>
+                          <Path d="M1 1l6 6 6-6" stroke="#fff" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+                        </Svg>
+                      )}
                     />
                   ) : null}
                 </View>
@@ -674,7 +766,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
           </TouchableOpacity>
         )}
 
-        {countdown ? (
+        {countdown && !avecPhotos ? (
           /* Italique simulee par skewX : aucune police Montserrat italique n est
              embarquee, iOS synthetise l oblique mais Android l ignore (texte
              droit). skewX donne le meme rendu des deux cotes, ~ celui du site. */
@@ -720,7 +812,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
           Rendue ici et non dans renderFiltres, qui est l enfant d index 1 du
           ScrollView : celui-ci vient apres tout l en-tete, donc apres le
           message « pas encore de photos » et sa mascotte. */}
-      {registreProgramme && !erreurChargement && puceCoursesInfo.length > 0 ? (
+      {((registreProgramme && !erreurChargement) || (lienProgramme && programmeOuvert)) && puceCoursesInfo.length > 0 ? (
         // Pas de marge propre : FiltresGalerie pose deja 8 de padding haut.
         <View style={{ marginHorizontal: -20 }}>
           <FiltresGalerie courses={puceCoursesInfo} inerte />
@@ -769,17 +861,28 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
     return (
       <View style={{ marginHorizontal: -20 }}>
         <FiltresGalerie
+          titre={titreFiltres}
           courses={puceCourses}
           postes={pucePostes}
           courseActive={activeRaceFilter}
-          posteActif={activeKmFilter}
+          posteActif={surDivers ? 'divers' : activeKmFilter}
           onCourse={(key) => {
-            LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
+            if (String(key) === String(activeRaceFilter) && activeKmFilter === 'all') return;
+            LayoutAnimation.configureNext(LayoutAnimation.create(240, 'easeInEaseOut', 'opacity'));
             setActiveRaceFilter(key);
             setActiveKmFilter('all');
           }}
           onPoste={(key) => {
-            LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
+            LayoutAnimation.configureNext(LayoutAnimation.create(240, 'easeInEaseOut', 'opacity'));
+            // Divers parmi les postes : il filtre les photos sans course. Un
+            // poste filtre dans la vraie course ; « Tous les postes » rend
+            // tout, Divers compris (meme regle que le site).
+            if (key === 'divers') {
+              setActiveRaceFilter(CLE_DIVERS);
+              setActiveKmFilter('all');
+              return;
+            }
+            if (diversPoste) setActiveRaceFilter(key === 'all' ? 'all' : cleCourseReelle);
             setActiveKmFilter(key);
           }}
         />
