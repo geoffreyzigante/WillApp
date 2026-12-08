@@ -1015,7 +1015,8 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
   const renderChunks = () => {
     if (showEmptyMessage || photoChunks.length === 0) return null;
     return (
-      <View style={{ paddingHorizontal: GRID_PADDING_H }}>
+      // 8 + les 8 du bas des filtres : 16 sous les filtres, comme au-dessus.
+      <View style={{ paddingHorizontal: GRID_PADDING_H, paddingTop: 8 }}>
         {photoChunks.map((chunk, idx) => {
           const bigLeft = idx % 2 === 0;
           return (
