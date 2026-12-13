@@ -121,6 +121,21 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
   // /map-tile : le site, lui, affiche une vraie carte Leaflet.
   const mapQuery = (event?.address || event?.location || '').trim();
 
+  // Contact de l organisateur (13 dec. 2026) : le detail de l event seul le
+  // donne, pas l annuaire.
+  const [contact, setContact] = useState(null);
+  useEffect(() => {
+    let actif = true;
+    setContact(null);
+    if (event?.code) {
+      fetch(`${API_URL}/public-events/${encodeURIComponent(event.code)}`)
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => { if (actif && d) setContact({ email: d.contact_email || '', tel: d.contact_phone || '' }); })
+        .catch(() => {});
+    }
+    return () => { actif = false; };
+  }, [event?.code]);
+
   const raceTabLayoutsRef = useRef({});
   const kmTabLayoutsRef = useRef({});
   const raceIndicatorX = useRef(new Animated.Value(0)).current;
@@ -743,6 +758,24 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                   ) : null}
                 </View>
               </>
+            ) : null}
+            {!replie && (contact?.email || contact?.tel) ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, marginTop: 8 }}>
+                <Text style={{ color: '#fff', fontFamily: 'Montserrat-Medium', fontSize: 13 }}>Organisateur</Text>
+                {[
+                  contact.email ? { texte: contact.email, url: `mailto:${contact.email}` } : null,
+                  contact.tel ? { texte: contact.tel, url: `tel:${contact.tel.replace(/[^\d+]/g, '')}` } : null,
+                ].filter(Boolean).map(l => (
+                  <TouchableOpacity
+                    key={l.url}
+                    onPress={() => Linking.openURL(l.url).catch(() => {})}
+                    accessibilityRole="link"
+                    style={{ minHeight: 44, justifyContent: 'center', flexShrink: 1 }}
+                  >
+                    <Text style={{ color: '#fff', fontFamily: 'Montserrat-SemiBold', fontSize: 13, textDecorationLine: 'underline' }}>{l.texte}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
             ) : null}
           </View>
         </View>
