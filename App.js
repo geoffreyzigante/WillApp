@@ -6366,9 +6366,9 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
         setAddress(editEvent.address || '');
         // listed default true si absent (events legacy sans le champ).
         setListed(editEvent.listed !== false);
-        // Fallback en cascade : contact (email saisi à la creation) -> email orga -> ''.
+        // Le contact PUBLIC ne reprend jamais l'email du compte (13 déc. 2026).
         // organizerSession est structuré { token, profile } — l'email est sous profile.
-        setContact(editEvent.contact || organizerSession?.profile?.email || '');
+        setContact(editEvent.contact || '');
         setContactAdmin(editEvent.contact_admin || editEvent.organizer_email || organizerSession?.profile?.email || '');
         setPhone(editEvent.phone || '');
         setEstimatedParticipants(editEvent.estimated_participants != null ? String(editEvent.estimated_participants) : '');
@@ -6395,7 +6395,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
         // la session arrive de manière asynchrone après l'ouverture du modal, un
         // second useEffect ci-dessous (deps [visible, isEdit, organizerSession])
         // re-tire l'email tant que l'utilisateur n'a rien saisi.
-        setWebsite(''); setContact(organizerSession?.profile?.email || ''); setContactAdmin(organizerSession?.profile?.email || ''); setPhone(''); setEstimatedParticipants(''); setMessage(''); setDistances([{ type: '', label: '', label_only: false, km: '', time: '', elevation: '' }]); setTardOuvert(false); setEpOuverte(0);
+        setWebsite(''); setContact(''); setContactAdmin(organizerSession?.profile?.email || ''); setPhone(''); setEstimatedParticipants(''); setMessage(''); setDistances([{ type: '', label: '', label_only: false, km: '', time: '', elevation: '' }]); setTardOuvert(false); setEpOuverte(0);
         setCoverImage(null); setPendingCoverLocal(null);
       }
     }
@@ -6407,7 +6407,6 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
   useEffect(() => {
     if (!visible || isEdit) return;
     const email = organizerSession?.profile?.email;
-    if (email && !contact) setContact(email);
     if (email && !contactAdmin) setContactAdmin(email);
     // contact est volontairement hors deps : on ne veut pas écraser une saisie
     // user. Le check `&& !contact` dans le corps de l'effet suffit.
@@ -6566,9 +6565,13 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
   // Distances optionnelles : un event peut être créé sans aucune course (event
   // type "course non chronométrée", marche libre, etc.). Si l'orga ajoute des
   // courses, chacune doit avoir un km > 0 pour rester cohérente.
-  // En creation, une epreuve sans distance n est pas envoyee (comme sur le
-  // site) : elle ne bloque pas, elle manque seulement a la validation.
-  const distancesOk = !isEdit || distances.length === 0 || distances.every(d => parseFloat(d.km) > 0);
+  // En creation, une epreuve commencee sans distance ne serait pas envoyee
+  // (le .filter de submit) : sa saisie se perdait sans un mot. On la demande,
+  // comme sur le site (13 dec. 2026). Une ligne vide ne bloque pas.
+  const epreuveSansKm = (d) => !(parseFloat(d.km) > 0) && !!(d.type || (d.label || '').trim() || d.time || d.elevation);
+  const distancesOk = isEdit
+    ? distances.every(d => parseFloat(d.km) > 0)
+    : !distances.some(epreuveSansKm);
   const step1Ok = !!name?.trim() && !!eventType && dateOk;
   const step2Ok = locationOk && distancesOk;
   // Step 3 : contact admin valide ET au moins un contact public (email valide,
@@ -6646,6 +6649,9 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
       || !code?.trim();
     if (manque) {
       setShowErr({ 1: true, 2: true, 3: true, 4: true });
+      // La carte sans distance s'ouvre : le champ à remplir est dedans.
+      const sansKm = distances.findIndex(epreuveSansKm);
+      if (sansKm >= 0) setEpOuverte(sansKm);
       // Un slug vide n a aucun champ ou s afficher : sans ce message, le
       // bouton restait muet.
       if (!code?.trim()) {
@@ -6707,7 +6713,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
         // file admin. Envoyer en validation un event sans courses, adresse ni
         // contacts n avait rien a valider. L orga complete puis soumet.
         name,
-        contact: contact || emailCompte,
+        contact: contact.trim(),
         contact_admin: (contactAdmin || emailCompte).trim().toLowerCase(), // UI-12
         phone: phone.trim(),
         event_date: isoJourLocal(eventDate),
@@ -7020,7 +7026,8 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   titre={titreEpreuve(d)}
                   detail={[d.time ? `Départ ${String(d.time).replace(':', 'h')}` : '', d.elevation ? `${d.elevation} m D+` : ''].filter(Boolean).join(' · ')}
                   couleur={d.type ? colorForType(d.type) : null}
-                  erreur={showErr[1] && idx === 0 && !d.type ? 'Choisissez le type de votre première épreuve' : ''}
+                  erreur={showErr[1] && idx === 0 && !d.type ? 'Choisissez le type de votre première épreuve'
+                    : showErr[2] && !isEdit && epreuveSansKm(d) ? 'Indiquez la distance' : ''}
                   types={types}
                   type={d.type || ''}
                   libelleType={displayEventType}
