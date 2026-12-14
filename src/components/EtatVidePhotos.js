@@ -76,20 +76,20 @@ export function EtatVidePhotos({
         </Text>
       ) : null}
       {confirme ? (
-        <Animated.View
-          accessibilityLiveRegion="polite"
-          style={{
-            flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 18, borderRadius: 12,
-            backgroundColor: C.primaryLight || '#E8DEFF', marginTop: 14,
-            opacity: arrivee.interpolate({ inputRange: [0, 0.6], outputRange: [0, 1], extrapolate: 'clamp' }),
-            transform: [{ scale: arrivee.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] }) }],
-          }}
-        >
-          <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-            <Path d="M2.5 8.5l3.5 3.5 7.5-8" stroke="#5E1AD6" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
-          </Svg>
-          <Text style={{ color: '#5E1AD6', fontSize: 15, fontFamily: 'Montserrat-SemiBold' }}>C’est noté</Text>
-        </Animated.View>
+        // Meme dessin que le bouton (CtaWill2 violet) : seule la case change.
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'center', marginTop: 14 }}>
+          <Text style={{ color: '#3B0A96', fontSize: 14, fontFamily: 'Montserrat-Medium' }}>C’est noté</Text>
+          <Animated.View
+            style={{
+              width: 28, height: 28, borderRadius: 10, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center',
+              transform: [{ scale: arrivee.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }],
+            }}
+          >
+            <Svg width={14} height={14} viewBox="0 0 16 16" fill="none">
+              <Path d="M2.5 8.5l3.5 3.5 7.5-8" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+            </Svg>
+          </Animated.View>
+        </View>
       ) : null}
       {dejaPrevenu ? (notifsOk === null ? null :
         <Text style={{ color: C.textSoft, fontSize: 12, fontFamily: 'Montserrat-Medium', textAlign: 'center', marginTop: 14, lineHeight: 17 }}>
