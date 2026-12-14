@@ -33,7 +33,7 @@ import * as Haptics from 'expo-haptics';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as ImagePicker from 'expo-image-picker';
-import Svg, { Defs, Mask, Rect, Ellipse, Path, Polygon } from 'react-native-svg';
+import Svg, { Defs, Mask, Rect, Ellipse, Path, Circle } from 'react-native-svg';
 import { detectHumans, humanDetectorPlugin } from '../../services/frameProcessors';
 import { s } from '../../constants/styles';
 
@@ -120,25 +120,22 @@ function IcoCadena({ size = 14, color = '#fff' }) {
     </Svg>
   );
 }
+// Traits seuls : l ancienne version « perçait » les formes avec un noir a 45 %,
+// ce qui donnait une pastille grise illisible sur la camera (14 dec 2026).
 function IcoServeur({ size = 14, color = '#fff' }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 16.97 15.73">
-      <Ellipse fill={color} cx="8.48" cy="7.86" rx="8.48" ry="7.86" />
-      <Ellipse fill="rgba(0,0,0,0.45)" cx="8.48" cy="7.86" rx="6.6" ry="6.12" />
-      <Ellipse fill={color} cx="8.48" cy="7.86" rx="4.75" ry="7.86" />
-      <Ellipse fill="rgba(0,0,0,0.45)" cx="8.48" cy="7.86" rx="2.81" ry="6.12" />
-      <Ellipse fill={color} cx="8.48" cy="7.86" rx="0.92" ry="7.86" />
-      <Rect fill={color} x="0.48" y="6.92" width="16.02" height="1.88" />
+    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round">
+      <Circle cx="8" cy="8" r="7" />
+      <Ellipse cx="8" cy="8" rx="3" ry="7" />
+      <Path d="M1 8h14" />
     </Svg>
   );
 }
 function IcoDuree({ size = 14, color = '#fff' }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 16.97 15.73">
-      <Ellipse fill={color} cx="8.48" cy="7.86" rx="8.48" ry="7.86" />
-      <Ellipse fill="rgba(0,0,0,0.45)" cx="8.48" cy="7.86" rx="6.6" ry="6.12" />
-      <Polygon fill="rgba(0,0,0,0.45)" points="6.61 3.1 6.91 9.32 8.48 10.58 13.4 10.58 14.01 7.23 12.59 4.23 9.32 2.43 6.61 3.1" />
-      <Path fill={color} d="M9.42,7.78V3.1h-1.88v4.67h0c0,1.04.84,1.88,1.88,1.88h3.06v-1.88h-3.06Z" />
+    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+      <Circle cx="8" cy="8" r="7" />
+      <Path d="M8 4.5V8l2.5 1.6" />
     </Svg>
   );
 }
@@ -162,7 +159,7 @@ function MentionsRotator({ topOffset, opacity }) {
         setIdx((i) => (i + 1) % MENTIONS_SELFIE.length);
         Animated.timing(fade, { toValue: 1, duration: 300, useNativeDriver: true }).start();
       });
-    }, 2000);
+    }, 3500);
     return () => { vivant = false; clearInterval(id); };
   }, [fade]);
   const { Ico, label } = MENTIONS_SELFIE[idx];
