@@ -164,7 +164,9 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
   // 8 dec. 2026) : quand l event a des photos, ce sont elles qu on vient
   // voir. La carte se replie sur la date et le nom ; un chevron deplie le
   // lieu, Site, Itineraire et Programme. Sans photos, rien ne se replie.
-  const [heroReplie, setHeroReplie] = useState(true);
+  // null : le coureur n a pas touche au chevron, la page decide (repliee avec
+  // les photos d un event passe, depliee sinon).
+  const [heroReplie, setHeroReplie] = useState(null);
   // « Programme » : un lien de la carte, qui deplie la fiche des courses
   // une fois les photos arrivees.
   const [programmeOuvert, setProgrammeOuvert] = useState(false);
@@ -206,16 +208,17 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
   // l arrivee : elle se deplie.
   const avecPhotos = !erreurChargement
     && (loading ? (photos.length > 0 || !upcoming) : photos.length > 0);
-  const replie = avecPhotos && heroReplie;
+  const replie = heroReplie ?? (avecPhotos && !upcoming);
   // Programme : seulement une fois les photos arrivees (avant, la fiche des
   // courses est deja affichee sous la carte) et s il y a des courses.
   const evDistancesProg = Array.isArray(event.distances) ? event.distances : [];
   // Avant l event, le programme reste deplie : pas de lien pour le plier
   // (14 dec. 2026, comme le site).
   const lienProgramme = avecPhotos && !upcoming && evDistancesProg.length > 0;
+  const repliable = !!(mapQuery || event.website || lienProgramme || ecrire || appeler);
   const basculerHero = () => {
     LayoutAnimation.configureNext(LayoutAnimation.create(240, 'easeInEaseOut', 'opacity'));
-    setHeroReplie(v => !v);
+    setHeroReplie(!replie);
   };
 
   // Bandeau visiteur, meme regle que le site (event/index.html, selfieMasque,
@@ -670,13 +673,13 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
               pointerEvents="none"
             />
           ) : null}
-          <View style={[s.eventCardCenter, { paddingRight: avecPhotos ? 12 : 84, paddingTop: 16, paddingBottom: replie ? 18 : 16 }]}>
+          <View style={[s.eventCardCenter, { paddingRight: repliable ? 12 : 84, paddingTop: 16, paddingBottom: replie ? 18 : 16 }]}>
             {/* Trois lignes sont devenues deux (user 2026-10-20) : le lieu
                 suit la date, le type suit le nom. La hero perd la hauteur
                 d une ligne sans rien perdre de son contenu. */}
             {/* Meme ecriture que le hero du site : date en capitales espacees,
                 titre, puis « lieu | type » sur une ligne, sans pastille. */}
-            <Text style={[s.eventDate, { fontSize: 12, letterSpacing: 1.4, opacity: 1, paddingRight: avecPhotos ? 72 : 0 }]} numberOfLines={1}>
+            <Text style={[s.eventDate, { fontSize: 12, letterSpacing: 1.4, opacity: 1, paddingRight: 48 }]} numberOfLines={1}>
               {formatDateLong(event.event_date, event.event_date_end)}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -687,7 +690,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
               >
                 {event.name}
               </Text>
-              {avecPhotos ? (
+              {repliable ? (
                 // Chevron sur la ligne du nom, replie comme deplie : 44 de
                 // cible, pastille de 32 au rayon 10 (meme pastille que Site
                 // et Itineraire).
@@ -697,7 +700,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                   accessibilityRole="button"
                   accessibilityState={{ expanded: !replie }}
                   accessibilityLabel={replie ? "Afficher les infos de l'event" : "Masquer les infos de l'event"}
-                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: 4 }}
+                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: 4, marginRight: -4 }}
                 >
                   <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' }}>
                     <Svg width={14} height={8} viewBox="0 0 14 8" fill="none" style={{ transform: [{ rotate: replie ? '0deg' : '180deg' }] }}>
@@ -707,7 +710,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                 </TouchableOpacity>
               ) : null}
             </View>
-            {!replie && (cityLabel(event.location) || event.event_type || (countdown && !avecPhotos)) ? (
+            {(cityLabel(event.location) || event.event_type || (countdown && !avecPhotos)) ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
                 {cityLabel(event.location) ? (
                   <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-Medium', flexShrink: 0, maxWidth: '70%' }} numberOfLines={1}>
@@ -814,9 +817,9 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
             hitSlop={14}
             accessibilityRole="button"
             accessibilityLabel={isFollowing ? 'Ne plus suivre cet event' : 'Suivre cet event pour être notifié'}
-            // Axe du chevron (12 + 44/2 = 34 du bord droit), 4 plus haut
-            // qu avant (Geoffrey, 8 dec. 2026).
-            style={{ position: 'absolute', top: 6, right: 22, zIndex: 10 }}
+            // Coeur et chevron sur un meme axe, a 30 du bord droit, le coeur
+            // a 16 du haut (14 dec. 2026).
+            style={{ position: 'absolute', top: 16, right: 18, zIndex: 10 }}
           >
             <Svg width={24} height={21} viewBox="-1 -1.5 22.78 20.61"
               fill={isFollowing ? '#fff' : 'none'} stroke="#fff" strokeWidth={1.8}
