@@ -1105,7 +1105,7 @@ export function AuthRunnerModal({ visible, onClose, onSuccess, onDismiss, onSelf
                 <Text style={{ fontFamily: 'AVEstiana', fontStyle: 'normal', fontSize: 28, color: T.primary, textAlign: 'center', marginBottom: 12 }}>
                   {info ? 'Créons ton compte' : 'Ton selfie, tes photos'}
                 </Text>
-                <Text style={{ color: '#1A1426', fontFamily: 'Montserrat-Medium', fontSize: 13.5, lineHeight: 19, textAlign: 'center', marginBottom: 22, paddingHorizontal: 6 }}>
+                <Text style={{ color: '#1A1426', fontFamily: 'Montserrat-Medium', fontSize: 13.5, lineHeight: 19, textAlign: 'center', marginBottom: 8, paddingHorizontal: 6 }}>
                   {info
                     ? `${info} Un selfie, quelques infos, et c'est fait.`
                     : "Will reconnaît ton visage pour te les envoyer."}
