@@ -3,11 +3,10 @@
 // sont pas reprises sur l app : elles reprenaient la grille photos, qui est
 // deja absente ici.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Animated, AppState } from 'react-native';
+import { View, Text, Animated, AppState, TouchableOpacity, StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import * as Notifications from 'expo-notifications';
 import { C } from '../constants/colors';
-import { CtaWill2 } from './CtaWill';
 import { lh } from '../constants/typo';
 import { Haptics } from '../services/haptics';
 
@@ -40,11 +39,10 @@ export function EtatVidePhotos({
     return () => { vivant = false; sub.remove(); };
   }, [dejaPrevenu]);
 
-  // « Previens-moi » : le bouton devient « C est note » (comme le site). Rien
-  // d autre ne bouge ; l animation ne joue que sur l action.
+  // « Previens-moi » : un bouton plein, qui devient « C est note » en lilas
+  // pale (comme le site). L animation ne joue que sur l action.
   const demande = useRef(false);
   const arrivee = useRef(new Animated.Value(0)).current;
-  const confirme = dejaPrevenu && demande.current;
   useEffect(() => {
     if (!dejaPrevenu) { arrivee.setValue(0); return; }
     if (!demande.current) return;
@@ -67,7 +65,9 @@ export function EtatVidePhotos({
       }}>
         {texte}
       </Text>
-      {sousTexte ? (
+      {/* « Reviens le jour de l event » n a plus de raison d etre quand on
+          promet de prevenir. */}
+      {sousTexte && !dejaPrevenu ? (
         <Text style={{
           color: C.text, fontSize: 12, fontFamily: 'Montserrat-Medium',
           textAlign: 'center', marginTop: 4, lineHeight: 17,
@@ -75,21 +75,17 @@ export function EtatVidePhotos({
           {sousTexte}
         </Text>
       ) : null}
-      {confirme ? (
-        // Meme dessin que le bouton (CtaWill2 violet) : seule la case change.
-        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'center', marginTop: 14 }}>
-          <Text style={{ color: '#3B0A96', fontSize: 14, fontFamily: 'Montserrat-Medium' }}>C’est noté</Text>
-          <Animated.View
-            style={{
-              width: 28, height: 28, borderRadius: 10, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center',
-              transform: [{ scale: arrivee.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }],
-            }}
-          >
-            <Svg width={14} height={14} viewBox="0 0 16 16" fill="none">
-              <Path d="M2.5 8.5l3.5 3.5 7.5-8" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
-            </Svg>
-          </Animated.View>
-        </View>
+      {dejaPrevenu && notifsOk !== null ? (
+        <Animated.View
+          accessibilityLiveRegion="polite"
+          style={[styles.pilule, { backgroundColor: '#EDE4FF' },
+            demande.current && { transform: [{ scale: arrivee.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }]}
+        >
+          <Svg width={14} height={14} viewBox="0 0 16 16" fill="none">
+            <Path d="M2.5 8.5l3.5 3.5 7.5-8" stroke="#3B0A96" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+          </Svg>
+          <Text style={[styles.libelle, { color: '#3B0A96' }]}>C’est noté</Text>
+        </Animated.View>
       ) : null}
       {dejaPrevenu ? (notifsOk === null ? null :
         <Text style={{ color: C.textSoft, fontSize: 12, fontFamily: 'Montserrat-Medium', textAlign: 'center', marginTop: 14, lineHeight: 17 }}>
@@ -98,8 +94,27 @@ export function EtatVidePhotos({
             : "Tu seras prévenu dès qu'une photo de toi est reconnue."}
         </Text>
       ) : onPrevenir ? (
-        <CtaWill2 label="Préviens-moi" onPress={() => { demande.current = true; onPrevenir(); }} variante="violet" style={{ alignSelf: 'center', marginTop: 14 }} />
+        <TouchableOpacity
+          accessibilityRole="button"
+          activeOpacity={0.8}
+          onPress={() => { demande.current = true; onPrevenir(); }}
+          style={[styles.pilule, { backgroundColor: C.primary }]}
+        >
+          <Svg width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <Path d="M13.7 21a2 2 0 0 1-3.4 0" />
+          </Svg>
+          <Text style={[styles.libelle, { color: '#fff' }]}>Préviens-moi</Text>
+        </TouchableOpacity>
       ) : null}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  pilule: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, alignSelf: 'center',
+    minHeight: 48, paddingHorizontal: 24, borderRadius: 999, marginTop: 14,
+  },
+  libelle: { fontSize: 14, fontFamily: 'Montserrat-Medium' },
+});
