@@ -2,12 +2,14 @@
 // (event/index.html .photos-empty-legende). Les cases fantomes du site ne
 // sont pas reprises sur l app : elles reprenaient la grille photos, qui est
 // deja absente ici.
-import React, { useEffect, useState } from 'react';
-import { View, Text } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, Animated, AppState } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import * as Notifications from 'expo-notifications';
 import { C } from '../constants/colors';
 import { CtaWill2 } from './CtaWill';
 import { lh } from '../constants/typo';
+import { Haptics } from '../services/haptics';
 
 export function EtatVidePhotos({
   // Retour a la ligne explicite, comme EtatVideWill et EtatVideMascotte : les
@@ -29,10 +31,25 @@ export function EtatVidePhotos({
   useEffect(() => {
     if (!dejaPrevenu) return undefined;
     let vivant = true;
-    Notifications.getPermissionsAsync()
+    const lire = () => Notifications.getPermissionsAsync()
       .then((p) => { if (vivant) setNotifsOk(p?.status === 'granted'); })
       .catch(() => { if (vivant) setNotifsOk(false); });
-    return () => { vivant = false; };
+    lire();
+    // Relu au retour de la demande d autorisation du systeme.
+    const sub = AppState.addEventListener('change', (e) => { if (e === 'active') lire(); });
+    return () => { vivant = false; sub.remove(); };
+  }, [dejaPrevenu]);
+
+  // « Previens-moi » : le bouton devient « C est note » (comme le site). Rien
+  // d autre ne bouge ; l animation ne joue que sur l action.
+  const demande = useRef(false);
+  const arrivee = useRef(new Animated.Value(0)).current;
+  const confirme = dejaPrevenu && demande.current;
+  useEffect(() => {
+    if (!dejaPrevenu) { arrivee.setValue(0); return; }
+    if (!demande.current) return;
+    try { Haptics?.notificationAsync?.(Haptics.NotificationFeedbackType.Success); } catch {}
+    Animated.spring(arrivee, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
   }, [dejaPrevenu]);
 
   // Centre en colonne (user 2026-10-26) : la mascotte au-dessus, le texte
@@ -58,6 +75,22 @@ export function EtatVidePhotos({
           {sousTexte}
         </Text>
       ) : null}
+      {confirme ? (
+        <Animated.View
+          accessibilityLiveRegion="polite"
+          style={{
+            flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 18, borderRadius: 12,
+            backgroundColor: C.primaryLight || '#E8DEFF', marginTop: 14,
+            opacity: arrivee.interpolate({ inputRange: [0, 0.6], outputRange: [0, 1], extrapolate: 'clamp' }),
+            transform: [{ scale: arrivee.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] }) }],
+          }}
+        >
+          <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
+            <Path d="M2.5 8.5l3.5 3.5 7.5-8" stroke="#5E1AD6" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+          </Svg>
+          <Text style={{ color: '#5E1AD6', fontSize: 15, fontFamily: 'Montserrat-SemiBold' }}>C’est noté</Text>
+        </Animated.View>
+      ) : null}
       {dejaPrevenu ? (notifsOk === null ? null :
         <Text style={{ color: C.textSoft, fontSize: 12, fontFamily: 'Montserrat-Medium', textAlign: 'center', marginTop: 14, lineHeight: 17 }}>
           {notifsOk === false
@@ -65,7 +98,7 @@ export function EtatVidePhotos({
             : "Tu seras prévenu dès qu'une photo de toi est reconnue."}
         </Text>
       ) : onPrevenir ? (
-        <CtaWill2 label="Préviens-moi" onPress={onPrevenir} variante="violet" style={{ alignSelf: 'center', marginTop: 14 }} />
+        <CtaWill2 label="Préviens-moi" onPress={() => { demande.current = true; onPrevenir(); }} variante="violet" style={{ alignSelf: 'center', marginTop: 14 }} />
       ) : null}
     </View>
   );
