@@ -48,9 +48,9 @@ export function EtatVidePhotos({
     return () => { vivant = false; sub.remove(); };
   }, [dejaPrevenu]);
 
-  // « Previens-moi » : un bouton plein, qui devient « C est note » en lilas
-  // pale (comme le site) : le coeur se remplit, un second toucher decoche.
-  // L animation ne joue que sur l action.
+  // « Previens-moi » : un seul bouton violet (comme le site). Coche, son coeur
+  // se remplit ; un second toucher decoche. L animation ne joue que sur
+  // l action.
   const demande = useRef(false);
   const arrivee = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -59,6 +59,14 @@ export function EtatVidePhotos({
     try { Haptics?.notificationAsync?.(Haptics.NotificationFeedbackType.Success); } catch {}
     Animated.spring(arrivee, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
   }, [dejaPrevenu]);
+
+  // Tant que l autorisation n est pas lue, on n affirme rien.
+  let explication = sousTexte;
+  if (dejaPrevenu && notifsOk !== null) {
+    explication = notifsOk
+      ? "Tu seras prévenu dès qu'une photo de toi est reconnue."
+      : 'Tes photos arriveront ici. Active les notifications dans Mon compte pour être prévenu.';
+  }
 
   // Centre en colonne (user 2026-10-26) : la mascotte au-dessus, le texte
   // dessous, tout aligne sur le meme axe. En rangee, le bloc de texte etait
@@ -75,51 +83,32 @@ export function EtatVidePhotos({
       }}>
         {texte}
       </Text>
-      {/* « Reviens le jour de l event » n a plus de raison d etre quand on
-          promet de prevenir. */}
-      {sousTexte && !dejaPrevenu ? (
-        <Text style={{
-          color: C.text, fontSize: 12, fontFamily: 'Montserrat-Medium',
-          textAlign: 'center', marginTop: 4, lineHeight: 17,
-        }}>
-          {sousTexte}
-        </Text>
+      {/* Une seule place pour l explication, au-dessus du bouton. Deux lignes
+          reservees : le bouton ne bouge pas quand la phrase change. */}
+      {explication ? (
+        <View style={onPrevenir && { minHeight: 34, justifyContent: 'flex-end', marginTop: 4 }}>
+          <Text accessibilityLiveRegion="polite" style={[styles.explication, !onPrevenir && { marginTop: 4 }]}>
+            {explication}
+          </Text>
+        </View>
       ) : null}
-      {dejaPrevenu && notifsOk !== null ? (
+      {onPrevenir ? (
         <Animated.View
-          accessibilityLiveRegion="polite"
           style={[{ alignSelf: 'center' },
-            demande.current && { transform: [{ scale: arrivee.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }]}
+            dejaPrevenu && demande.current && { transform: [{ scale: arrivee.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }]}
         >
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityState={{ selected: true }}
-            accessibilityHint="Toucher pour ne plus être prévenu"
+            accessibilityState={{ selected: dejaPrevenu }}
+            accessibilityHint={dejaPrevenu ? 'Toucher pour ne plus être prévenu' : undefined}
             activeOpacity={0.8}
-            onPress={() => { demande.current = false; onPrevenir && onPrevenir(); }}
-            style={[styles.pilule, { backgroundColor: '#EDE4FF' }]}
+            onPress={() => { demande.current = !dejaPrevenu; onPrevenir(); }}
+            style={[styles.pilule, { backgroundColor: C.primary }]}
           >
-            <Coeur couleur="#3B0A96" plein />
-            <Text style={[styles.libelle, { color: '#3B0A96' }]}>C’est noté</Text>
+            <Coeur couleur="#fff" plein={dejaPrevenu} />
+            <Text style={[styles.libelle, { color: '#fff' }]}>{dejaPrevenu ? 'C’est noté' : 'Préviens-moi'}</Text>
           </TouchableOpacity>
         </Animated.View>
-      ) : null}
-      {dejaPrevenu ? (notifsOk === null ? null :
-        <Text style={{ color: C.textSoft, fontSize: 12, fontFamily: 'Montserrat-Medium', textAlign: 'center', marginTop: 14, lineHeight: 17 }}>
-          {notifsOk === false
-            ? "Tes photos arriveront ici. Active les notifications dans Mon compte pour être prévenu."
-            : "Tu seras prévenu dès qu'une photo de toi est reconnue."}
-        </Text>
-      ) : onPrevenir ? (
-        <TouchableOpacity
-          accessibilityRole="button"
-          activeOpacity={0.8}
-          onPress={() => { demande.current = true; onPrevenir(); }}
-          style={[styles.pilule, { backgroundColor: C.primary }]}
-        >
-          <Coeur couleur="#fff" />
-          <Text style={[styles.libelle, { color: '#fff' }]}>Préviens-moi</Text>
-        </TouchableOpacity>
       ) : null}
     </View>
   );
@@ -131,4 +120,5 @@ const styles = StyleSheet.create({
     minHeight: 48, paddingHorizontal: 24, borderRadius: 999, marginTop: 14,
   },
   libelle: { fontSize: 14, fontFamily: 'Montserrat-Medium' },
+  explication: { color: C.text, fontSize: 12, lineHeight: 17, fontFamily: 'Montserrat-Medium', textAlign: 'center' },
 });
