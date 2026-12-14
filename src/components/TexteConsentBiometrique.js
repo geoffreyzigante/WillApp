@@ -15,9 +15,6 @@ export const URL_CONFIDENTIALITE = 'https://will-app.com/privacy';
 
 export const LIEN_CONFIDENTIALITE_LABEL = 'Lire la Politique de confidentialité';
 
-export const LABEL_CASE_CONSENT =
-  "J'accepte le traitement biométrique de mon image (RGPD art. 9) pour la reconnaissance faciale sur les events Will, pendant 12 mois renouvelables.";
-
 // Audit coureur 13 -- decision produit : les photos deja analysees ne sont
 // PAS repassees en reconnaissance faciale quand un selfie arrive apres coup.
 // Le coureur doit donc le savoir AU MOMENT du selfie, sans etre alarme.

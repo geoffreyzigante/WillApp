@@ -1,8 +1,8 @@
 // Modal selfie : capture + consentement biometrique RGPD art. 9.
 //
 // Flow :
-//   1. Si consentement biometrique pas encore donne -> screen consentement
-//      avec checkbox obligatoire + lien vers privacy + lecture lien externe.
+//   1. Si consentement biometrique pas encore donne -> une phrase, le bouton
+//      « J accepte », le detail et la politique derriere « En savoir plus ».
 //   2. Apres consentement -> preview du selfie + boutons "Prendre une photo"
 //      (ouvre SelfieCameraModal) ou "Choisir" (ImagePicker).
 //   3. Save : ecriture locale AsyncStorage + onSaved cote App qui PUT R2.
@@ -24,17 +24,19 @@ import {
   Linking,
   StyleSheet,
   Platform,
+  ScrollView,
+  useWindowDimensions,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BlurView } from 'expo-blur';
 import { Image as ExpoImage } from 'expo-image';
-import Svg, { Path } from 'react-native-svg';
 import { Icon } from '../Icon';
 import { C } from '../../constants/colors';
 import { s } from '../../constants/styles';
+import { lh } from '../../constants/typo';
 import { Secure, BIOMETRIC_CONSENT_KEY } from '../../services/secureStore';
 import {
-  TexteConsentBiometrique, LABEL_CASE_CONSENT, URL_CONFIDENTIALITE,
+  TexteConsentBiometrique, URL_CONFIDENTIALITE,
   LIEN_CONFIDENTIALITE_LABEL, PHRASE_SELFIE_AVANT_COURSE,
 } from '../TexteConsentBiometrique';
 import { SelfieCameraModal } from './SelfieCameraModal';
@@ -46,7 +48,16 @@ export function SelfieModal({ visible, onClose, onSaved, userId, signupMode = fa
   const [cameraOpen, setCameraOpen] = useState(false);
   // Consentement biometrique RGPD art. 9 : on demande explicitement la 1ere fois
   // et on persiste la date d acceptation (revocable via suppression du selfie).
-  const [consentChecked, setConsentChecked] = useState(false);
+  // Une phrase et un bouton « J accepte » ; le detail se deplie a la demande
+  // (decision Geoffrey, 14 dec 2026 : « la D »).
+  const [detail, setDetail] = useState(false);
+  const fonduDetail = useRef(new Animated.Value(0)).current;
+  const { height: hauteurEcran } = useWindowDimensions();
+  const basculerDetail = () => {
+    fonduDetail.setValue(0);
+    setDetail(d => !d);
+    Animated.timing(fonduDetail, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+  };
   const [consentGiven, setConsentGiven] = useState(null); // null = en cours de chargement
 
   const previewScale = useRef(new Animated.Value(1)).current;
@@ -64,19 +75,17 @@ export function SelfieModal({ visible, onClose, onSaved, userId, signupMode = fa
     // de selfie suivie de la reouverture du modal, le state uri local garde
     // l ancienne photo et la preview montre l ancien selfie.
     setUri(null);
+    setDetail(false);
     // Lecture impossible (keychain / keystore indisponible) : par prudence on
     // affiche l ecran de consentement, on ne le saute JAMAIS sans l avoir lu.
     Secure.getItem(BIOMETRIC_CONSENT_KEY).then(v => {
       setConsentGiven(!!v);
-      setConsentChecked(false);
     }).catch(() => {
       setConsentGiven(false);
-      setConsentChecked(false);
     });
   }, [visible]);
 
   const acceptConsent = async () => {
-    if (!consentChecked) return;
     // Keychain indisponible : l ecriture peut rejeter, et le bouton restait
     // muet (rejet non gere, rien ne se passait a l ecran). Le consentement
     // vient d etre donne explicitement : on continue pour la session, il
@@ -126,45 +135,32 @@ export function SelfieModal({ visible, onClose, onSaved, userId, signupMode = fa
 
           {consentGiven === false ? (
             <>
-              <Text style={[s.modalTitle, selfie.titre]}>Reconnaissance faciale</Text>
-              <TexteConsentBiometrique style={[s.modalSub, selfie.texte, { textAlign: 'left' }]} />
-              <TouchableOpacity
-                onPress={() => Linking.openURL(URL_CONFIDENTIALITE).catch(() => {})}
-                style={{ marginBottom: 16, alignSelf: 'flex-start' }}
-                hitSlop={10}
-              >
-                <Text style={{ color: C.primary, fontSize: 13, fontFamily: 'Montserrat-SemiBold', textDecorationLine: 'underline' }}>
-                  {LIEN_CONFIDENTIALITE_LABEL}
+              <Text style={[s.modalTitle, selfie.titre, { textAlign: 'center' }]}>Ton selfie, tes photos</Text>
+              <Text style={[selfie.texte, selfie.accroche]}>
+                Will reconnaît ton visage pour te les envoyer.{' '}
+                <Text style={selfie.lien} onPress={basculerDetail} accessibilityRole="button">
+                  {detail ? 'Réduire' : 'En savoir plus'}
                 </Text>
+              </Text>
+              {detail ? (
+                <Animated.View style={{ opacity: fonduDetail, marginBottom: 18 }}>
+                  <ScrollView style={{ maxHeight: hauteurEcran * 0.34 }}>
+                    <TexteConsentBiometrique style={[selfie.texte, { marginBottom: 10 }]} />
+                    <Text
+                      style={[selfie.texte, selfie.lien, { marginBottom: 0 }]}
+                      onPress={() => Linking.openURL(URL_CONFIDENTIALITE).catch(() => {})}
+                      accessibilityRole="link"
+                    >
+                      {LIEN_CONFIDENTIALITE_LABEL}
+                    </Text>
+                  </ScrollView>
+                </Animated.View>
+              ) : null}
+              <TouchableOpacity style={selfie.cta} onPress={acceptConsent} activeOpacity={0.85}>
+                <Text style={selfie.ctaTexte}>J'accepte</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setConsentChecked(c => !c)}
-                style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: 18 }}
-                activeOpacity={0.7}
-              >
-                <View style={{
-                  width: 22, height: 22, borderRadius: 6, borderWidth: 2,
-                  borderColor: consentChecked ? C.primary : '#bbb',
-                  backgroundColor: consentChecked ? C.primary : 'transparent',
-                  marginRight: 10, marginTop: 2, alignItems: 'center', justifyContent: 'center',
-                }}>
-                  {consentChecked ? (
-                    <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
-                      <Path d="m5 12 5 5L20 7" stroke="#fff" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-                    </Svg>
-                  ) : null}
-                </View>
-                <Text style={{ fontFamily: 'Montserrat', flex: 1, color: C.text, fontSize: 14, lineHeight: 19 }}>
-                  {LABEL_CASE_CONSENT}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[selfie.cta, !consentChecked && { opacity: 0.4 }]}
-                onPress={acceptConsent}
-                disabled={!consentChecked}
-                activeOpacity={0.85}
-              >
-                <Text style={selfie.ctaTexte}>Continuer</Text>
+              <TouchableOpacity style={selfie.fermer} onPress={signupMode ? (onSkip || onClose) : onClose}>
+                <Text style={selfie.fermerTexte}>Plus tard</Text>
               </TouchableOpacity>
             </>
           ) : (
@@ -250,6 +246,8 @@ const selfie = StyleSheet.create({
     lineHeight: 19,
     marginBottom: 18,
   },
+  accroche: { textAlign: 'center', fontSize: 15, lineHeight: lh(15, 22, 'Montserrat'), color: C.text },
+  lien: { color: C.primary, fontFamily: 'Montserrat-SemiBold' },
   apercu: { width: 190, height: 190, borderRadius: 24 },
   pastille: {
     height: 46,
