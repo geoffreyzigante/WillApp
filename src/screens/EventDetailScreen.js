@@ -707,7 +707,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                 </TouchableOpacity>
               ) : null}
             </View>
-            {!replie && (cityLabel(event.location) || event.event_type) ? (
+            {!replie && (cityLabel(event.location) || event.event_type || (countdown && !avecPhotos)) ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
                 {cityLabel(event.location) ? (
                   <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-Medium', flexShrink: 0, maxWidth: '70%' }} numberOfLines={1}>
@@ -720,6 +720,15 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                 {event.event_type ? (
                   <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-Medium', flexShrink: 1 }} numberOfLines={1}>
                     {libelleTypes(typesDeLEvent(event)) || displayEventType(event.event_type)}
+                  </Text>
+                ) : null}
+                {/* Decompte au bout de la ligne du lieu : dans le coin bas, il
+                    tombait sur les boutons. Italique simulee par skewX, aucune
+                    Montserrat italique n est embarquee. Marges negatives : la
+                    ligne garde sa hauteur. */}
+                {countdown && !avecPhotos ? (
+                  <Text style={{ marginLeft: 'auto', paddingLeft: 12, marginVertical: -6, color: '#fff', fontFamily: 'Montserrat-Bold', fontSize: 28, lineHeight: 28, includeFontPadding: false, textAlignVertical: 'center', letterSpacing: -0.8, transform: [{ skewX: '-14deg' }] }}>
+                    {countdown}
                   </Text>
                 ) : null}
               </View>
@@ -822,19 +831,6 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
           </TouchableOpacity>
         )}
 
-        {countdown && !avecPhotos ? (
-          /* Italique simulee par skewX : aucune police Montserrat italique n est
-             embarquee, iOS synthetise l oblique mais Android l ignore (texte
-             droit). skewX donne le meme rendu des deux cotes, ~ celui du site. */
-          /* Centre vertical aligne sur la rangee Site / Itineraire : sa hauteur
-             (28, la pastille du CTA) = celle de la ligne du decompte, et les
-             deux sont a 16 du bas (paddingVertical du hero). */
-          <View style={{ position: 'absolute', bottom: 16, right: 16 }}>
-            <Text style={{ color: '#fff', fontFamily: 'Montserrat-Bold', fontSize: 28, lineHeight: 28, includeFontPadding: false, textAlignVertical: 'center', letterSpacing: -0.8, transform: [{ skewX: '-14deg' }] }}>
-              {countdown}
-            </Text>
-          </View>
-        ) : null}
       </View>
 
 
