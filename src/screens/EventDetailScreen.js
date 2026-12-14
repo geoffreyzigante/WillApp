@@ -698,7 +698,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                   </Text>
                 ) : null}
                 {(cityLabel(event.location) && event.event_type) ? (
-                  <View style={{ width: 1, height: 14, marginHorizontal: 12, backgroundColor: 'rgba(255,255,255,0.45)' }} />
+                  <View style={{ width: 1, height: 14, marginHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.45)' }} />
                 ) : null}
                 {event.event_type ? (
                   <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-Medium', flexShrink: 1 }} numberOfLines={1}>
@@ -710,7 +710,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                     Montserrat italique n est embarquee. Marges negatives : la
                     ligne garde sa hauteur. */}
                 {countdown && !avecPhotos ? (
-                  <Text style={{ marginLeft: 'auto', paddingLeft: 12, marginVertical: -6, color: '#fff', fontFamily: 'Montserrat-Bold', fontSize: 28, lineHeight: 28, includeFontPadding: false, textAlignVertical: 'center', letterSpacing: -0.8, transform: [{ skewX: '-14deg' }] }}>
+                  <Text style={{ marginLeft: 'auto', paddingLeft: 8, marginVertical: -6, color: '#fff', fontFamily: 'Montserrat-Bold', fontSize: 24, lineHeight: 28, includeFontPadding: false, textAlignVertical: 'center', letterSpacing: -0.8, transform: [{ skewX: '-14deg' }] }}>
                     {countdown}
                   </Text>
                 ) : null}
@@ -724,7 +724,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                   accessibilityRole="button"
                   accessibilityState={{ expanded: !replie }}
                   accessibilityLabel={replie ? "Afficher les infos de l'event" : "Masquer les infos de l'event"}
-                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: countdown && !avecPhotos ? 4 : 'auto', marginRight: -4, marginVertical: -13 }}
+                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: countdown && !avecPhotos ? 0 : 'auto', marginRight: -4, marginVertical: -13 }}
                 >
                   <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' }}>
                     <Svg width={14} height={8} viewBox="0 0 14 8" fill="none" style={{ transform: [{ rotate: replie ? '0deg' : '180deg' }] }}>
