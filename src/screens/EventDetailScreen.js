@@ -8,7 +8,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, Image, ScrollView, RefreshControl, Modal,
-  LayoutAnimation, ActivityIndicator, StyleSheet, Linking, Animated, Dimensions,
+  LayoutAnimation, ActivityIndicator, StyleSheet, Linking, Animated, Dimensions, Alert,
 } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -53,7 +53,7 @@ function LienCarte({ label, icone, onPress, accessibilityLabel, accessibilitySta
       <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' }}>
         {icone}
       </View>
-      <Text style={{ color: '#fff', fontFamily: 'Montserrat-Medium', fontSize: 13 }} numberOfLines={1}>{label}</Text>
+      <Text style={{ color: '#fff', fontFamily: 'Montserrat-Medium', fontSize: 13 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{label}</Text>
     </TouchableOpacity>
   );
 }
@@ -135,6 +135,20 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
     }
     return () => { actif = false; };
   }, [event?.code]);
+  // Un seul bouton « Contacter » : il ecrit ou appelle, et demande lequel
+  // quand les deux existent. L adresse n est pas affichee.
+  const ouvrir = (url) => Linking.openURL(url).catch(() => {});
+  const ecrire = contact?.email ? () => ouvrir(`mailto:${contact.email}`) : null;
+  const appeler = contact?.tel ? () => ouvrir(`tel:${contact.tel.replace(/[^\d+]/g, '')}`) : null;
+  const contacter = () => {
+    if (ecrire && appeler) {
+      Alert.alert("Contacter l'organisateur", undefined, [
+        { text: 'Écrire', onPress: ecrire },
+        { text: 'Appeler', onPress: appeler },
+        { text: 'Annuler', style: 'cancel' },
+      ]);
+    } else (ecrire || appeler)?.();
+  };
 
   const raceTabLayoutsRef = useRef({});
   const kmTabLayoutsRef = useRef({});
@@ -196,7 +210,9 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
   // Programme : seulement une fois les photos arrivees (avant, la fiche des
   // courses est deja affichee sous la carte) et s il y a des courses.
   const evDistancesProg = Array.isArray(event.distances) ? event.distances : [];
-  const lienProgramme = avecPhotos && evDistancesProg.length > 0;
+  // Avant l event, le programme reste deplie : pas de lien pour le plier
+  // (14 dec. 2026, comme le site).
+  const lienProgramme = avecPhotos && !upcoming && evDistancesProg.length > 0;
   const basculerHero = () => {
     LayoutAnimation.configureNext(LayoutAnimation.create(240, 'easeInEaseOut', 'opacity'));
     setHeroReplie(v => !v);
@@ -708,7 +724,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                 ) : null}
               </View>
             ) : null}
-            {!replie && (mapQuery || event.website || lienProgramme) ? (
+            {!replie && (mapQuery || event.website || lienProgramme || ecrire || appeler) ? (
               <>
                 <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.25)', marginTop: 14, marginBottom: 12 }} />
                 {/* Site, Itineraire et Programme en colonnes egales, icone
@@ -716,7 +732,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                     fiche d un lieu dans Google Maps, et comme le site sur
                     telephone (8 dec. 2026). En ligne, les trois demandaient
                     plus que la largeur et Programme passait a la ligne. */}
-                <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flexDirection: 'row', gap: lienProgramme && (ecrire || appeler) && event.website && mapQuery ? 2 : 8 }}>
                   {event.website ? (
                     <LienCarte
                       label="Site"
@@ -756,26 +772,20 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                       )}
                     />
                   ) : null}
+                  {ecrire || appeler ? (
+                    <LienCarte
+                      label="Contacter"
+                      onPress={contacter}
+                      accessibilityLabel="Contacter l organisateur"
+                      icone={(
+                        <Svg width={16} height={12} viewBox="0 0 16 12" fill="none">
+                          <Path d="M3 1h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2ZM1.5 2.5L8 7l6.5-4.5" stroke="#fff" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+                        </Svg>
+                      )}
+                    />
+                  ) : null}
                 </View>
               </>
-            ) : null}
-            {!replie && (contact?.email || contact?.tel) ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, marginTop: 8 }}>
-                <Text style={{ color: '#fff', fontFamily: 'Montserrat-Medium', fontSize: 13 }}>Organisateur</Text>
-                {[
-                  contact.email ? { texte: contact.email, url: `mailto:${contact.email}` } : null,
-                  contact.tel ? { texte: contact.tel, url: `tel:${contact.tel.replace(/[^\d+]/g, '')}` } : null,
-                ].filter(Boolean).map(l => (
-                  <TouchableOpacity
-                    key={l.url}
-                    onPress={() => Linking.openURL(l.url).catch(() => {})}
-                    accessibilityRole="link"
-                    style={{ minHeight: 44, justifyContent: 'center', flexShrink: 1 }}
-                  >
-                    <Text style={{ color: '#fff', fontFamily: 'Montserrat-SemiBold', fontSize: 13, textDecorationLine: 'underline' }}>{l.texte}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
             ) : null}
           </View>
         </View>
@@ -858,7 +868,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
           Rendue ici et non dans renderFiltres, qui est l enfant d index 1 du
           ScrollView : celui-ci vient apres tout l en-tete, donc apres le
           message « pas encore de photos » et sa mascotte. */}
-      {((registreProgramme && !erreurChargement) || (lienProgramme && programmeOuvert)) && puceCoursesInfo.length > 0 ? (
+      {((registreProgramme && !erreurChargement) || (lienProgramme && programmeOuvert) || (upcoming && avecPhotos)) && puceCoursesInfo.length > 0 ? (
         // Pas de marge propre : FiltresGalerie pose deja 8 de padding haut.
         <View style={{ marginHorizontal: -20 }}>
           <FiltresGalerie courses={puceCoursesInfo} inerte teinte={tint} />
