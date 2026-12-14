@@ -7,7 +7,7 @@
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
-  View, Text, TouchableOpacity, Image, ScrollView, RefreshControl, Modal,
+  View, Text, TouchableOpacity, Image, ScrollView, RefreshControl,
   LayoutAnimation, ActivityIndicator, StyleSheet, Linking, Animated, Dimensions, Alert,
 } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
@@ -159,7 +159,6 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
   const raceIndicatorInitRef = useRef(false);
   const kmIndicatorInitRef = useRef(false);
   const kmRowAnim = useRef(new Animated.Value(0)).current;
-  const [showUnfollowConfirm, setShowUnfollowConfirm] = useState(false);
   // Carte repliable, comme le site sur telephone (activerHeroRepliable,
   // 8 dec. 2026) : quand l event a des photos, ce sont elles qu on vient
   // voir. La carte se replie sur la date et le nom ; un chevron deplie le
@@ -807,13 +806,14 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
             (user 2026-10-20). Elle annule la contre-mesure de l audit
             coureur 14, qui avait ajoute le libelle ici parce que le coeur
             n expliquait pas qu il declenchait les notifications ; l etat
-            suivi/non suivi reste porte par le remplissage, et le retrait
-            passe toujours par la modale de confirmation.
+            suivi/non suivi reste porte par le remplissage. Le retrait se
+            fait d un toucher, sans confirmation (14 dec. 2026) : un second
+            toucher le remet.
             L ombre portee n est pas un fond : elle garde le blanc lisible
             quand la photo d event est claire (contraste, regle 8). */}
         {onToggleFollow && (
           <TouchableOpacity
-            onPress={() => { if (isFollowing) setShowUnfollowConfirm(true); else onToggleFollow(); }}
+            onPress={onToggleFollow}
             hitSlop={14}
             accessibilityRole="button"
             accessibilityLabel={isFollowing ? 'Ne plus suivre cet event' : 'Suivre cet event pour être notifié'}
@@ -1180,63 +1180,6 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
           ) : ((loading || upcoming || photos.length === 0) && visiblePhotos.length === 0 ? renderListEmpty() : renderChunks())}
         {bibQuery.trim().length === 0 && renderFooter()}
       </ScrollView>
-
-      {/* Confirm modal "Ne plus suivre" (Phase D3). */}
-      <Modal
-        visible={showUnfollowConfirm}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowUnfollowConfirm(false)}
-      >
-        <View style={{
-          flex: 1, backgroundColor: 'rgba(26,20,38,0.5)',
-          justifyContent: 'center', padding: 24,
-        }}>
-          <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 22 }}>
-            <Text style={{
-              fontSize: 17, fontFamily: 'Montserrat-Bold', color: '#1A1426',
-              marginBottom: 10, textAlign: 'center',
-            }}>
-              Ne plus suivre cet event ?
-            </Text>
-            <Text style={{ fontFamily: 'Montserrat',
-              fontSize: 14, color: C.text, lineHeight: 20,
-              marginBottom: 10, textAlign: 'center',
-            }}>
-              Tu ne recevras plus de notifs pour les nouvelles photos de cet event. Les photos déjà identifiées restent dans ta galerie.
-            </Text>
-            <Text style={{ fontFamily: 'Montserrat',
-              fontSize: 11, color: C.textSoft, lineHeight: 15,
-              marginBottom: 20, textAlign: 'center',
-            }}>
-              Ta reconnaissance faciale n'est pas affectée — Will continue de te reconnaître sur les autres events. Pour l'arrêter partout, utilise « Effacer mon empreinte faciale » dans ton profil.
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <TouchableOpacity
-                onPress={() => setShowUnfollowConfirm(false)}
-                style={{
-                  flex: 1, paddingVertical: 13, borderRadius: 999,
-                  borderWidth: 1.5, borderColor: '#E4E0EC',
-                  alignItems: 'center',
-                }}
-              >
-                <Text style={{ color: C.primary, fontSize: 14, fontFamily: 'Montserrat-SemiBold' }}>Annuler</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => { setShowUnfollowConfirm(false); onToggleFollow(); }}
-                style={{
-                  flex: 1, paddingVertical: 13, borderRadius: 999,
-                  backgroundColor: C.primary,
-                  alignItems: 'center',
-                }}
-                activeOpacity={0.85}
-              >
-                <Text style={{ color: '#fff', fontSize: 14, fontFamily: 'Montserrat-SemiBold' }}>Retirer</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
     </>
   );
 }
