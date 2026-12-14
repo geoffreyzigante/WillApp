@@ -10,6 +10,15 @@ import { C } from '../constants/colors';
 import { lh } from '../constants/typo';
 import { Haptics } from '../services/haptics';
 
+// Le meme coeur que sur la carte : vide au repos, plein une fois coche.
+function Coeur({ couleur, plein = false }) {
+  return (
+    <Svg width={18} height={16} viewBox="-1 -1.5 22.78 20.61" fill={plein ? couleur : 'none'}>
+      <Path d="M15.11,0c-1.97,0-3.7,1.01-4.72,2.53-1.02-1.53-2.75-2.53-4.72-2.53C2.54,0,0,2.54,0,5.67c0,3.56,4.8,8.32,7.88,11,1.44,1.26,3.58,1.26,5.02,0,3.07-2.68,7.88-7.44,7.88-11,0-3.13-2.54-5.67-5.67-5.67Z" stroke={couleur} strokeWidth={2} strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
 export function EtatVidePhotos({
   // Retour a la ligne explicite, comme EtatVideWill et EtatVideMascotte : les
   // trois etats vides de l app coupent leur titre au meme endroit logique
@@ -40,7 +49,8 @@ export function EtatVidePhotos({
   }, [dejaPrevenu]);
 
   // « Previens-moi » : un bouton plein, qui devient « C est note » en lilas
-  // pale (comme le site). L animation ne joue que sur l action.
+  // pale (comme le site) : le coeur se remplit, un second toucher decoche.
+  // L animation ne joue que sur l action.
   const demande = useRef(false);
   const arrivee = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -78,13 +88,20 @@ export function EtatVidePhotos({
       {dejaPrevenu && notifsOk !== null ? (
         <Animated.View
           accessibilityLiveRegion="polite"
-          style={[styles.pilule, { backgroundColor: '#EDE4FF' },
+          style={[{ alignSelf: 'center' },
             demande.current && { transform: [{ scale: arrivee.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }]}
         >
-          <Svg width={14} height={14} viewBox="0 0 16 16" fill="none">
-            <Path d="M2.5 8.5l3.5 3.5 7.5-8" stroke="#3B0A96" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
-          </Svg>
-          <Text style={[styles.libelle, { color: '#3B0A96' }]}>C’est noté</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ selected: true }}
+            accessibilityHint="Toucher pour ne plus être prévenu"
+            activeOpacity={0.8}
+            onPress={() => { demande.current = false; onPrevenir && onPrevenir(); }}
+            style={[styles.pilule, { backgroundColor: '#EDE4FF' }]}
+          >
+            <Coeur couleur="#3B0A96" plein />
+            <Text style={[styles.libelle, { color: '#3B0A96' }]}>C’est noté</Text>
+          </TouchableOpacity>
         </Animated.View>
       ) : null}
       {dejaPrevenu ? (notifsOk === null ? null :
@@ -100,10 +117,7 @@ export function EtatVidePhotos({
           onPress={() => { demande.current = true; onPrevenir(); }}
           style={[styles.pilule, { backgroundColor: C.primary }]}
         >
-          <Svg width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <Path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-            <Path d="M13.7 21a2 2 0 0 1-3.4 0" />
-          </Svg>
+          <Coeur couleur="#fff" />
           <Text style={[styles.libelle, { color: '#fff' }]}>Préviens-moi</Text>
         </TouchableOpacity>
       ) : null}
