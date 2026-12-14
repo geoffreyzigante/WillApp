@@ -1076,9 +1076,7 @@ export function AuthRunnerModal({ visible, onClose, onSuccess, onDismiss, onSelf
                       le site (decision user 2026-10-19). Le pave RGPD qui
                       ouvrait l etape 1 disparait : il arrivait avant meme
                       qu on ait explique a quoi sert le selfie. Le detail du
-                      traitement reste a un lien de distance, et l etape 1
-                      rappelle l essentiel en une ligne : image chiffree,
-                      serveurs europeens, 12 mois. */}
+                      traitement reste a un lien de distance. */}
                   <Text style={checkboxStyles.text}>
                     J'accepte les{' '}
                     <Text onPress={() => Linking.openURL('https://will-app.com/cgu')} style={{ color: T.primary, fontFamily: 'Montserrat-SemiBold' }}>CGU</Text>
@@ -1105,15 +1103,12 @@ export function AuthRunnerModal({ visible, onClose, onSuccess, onDismiss, onSelf
                   {info ? 'Bienvenue' : 'Étape 1 sur 2'}
                 </Text>
                 <Text style={{ fontFamily: 'AVEstiana', fontStyle: 'normal', fontSize: 28, color: T.primary, textAlign: 'center', marginBottom: 12 }}>
-                  {info ? 'Créons ton compte' : 'Ton selfie'}
+                  {info ? 'Créons ton compte' : 'Ton selfie, tes photos'}
                 </Text>
-                <Text style={{ color: '#1A1426', fontFamily: 'Montserrat-Medium', fontSize: 13.5, lineHeight: 19, textAlign: 'center', marginBottom: 8, paddingHorizontal: 6 }}>
+                <Text style={{ color: '#1A1426', fontFamily: 'Montserrat-Medium', fontSize: 13.5, lineHeight: 19, textAlign: 'center', marginBottom: 22, paddingHorizontal: 6 }}>
                   {info
                     ? `${info} Un selfie, quelques infos, et c'est fait.`
-                    : "C'est lui qui te retrouvera sur les photos : Will reconnaît ton visage sur les events."}
-                </Text>
-                <Text style={{ color: T.textMuted, fontFamily: 'Montserrat', fontSize: 12, lineHeight: 17, textAlign: 'center', marginBottom: 10 }}>
-                  Image chiffrée, serveurs européens,{'\n'}consentement valable 12 mois.
+                    : "Will reconnaît ton visage pour te les envoyer."}
                 </Text>
                 {/* Audit coureur 13 -- decision produit : les photos deja
                     analysees ne sont pas repassees en reconnaissance quand un
