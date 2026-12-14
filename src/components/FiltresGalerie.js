@@ -86,7 +86,9 @@ function Puce({ libelle, sous, actif, n, inerte = false, onPress, dernier }) {
         // texte touchait les bords (user 2026-10-26).
         paddingVertical: deuxLignes ? 10 : 0,
         borderRadius: n.rayon,
-        backgroundColor: actif ? n.fondActif : n.fond,
+        // Fiche des courses (`inerte`) : rien a toucher, donc neutre, pour ne
+        // pas ressembler a un filtre (14 dec. 2026).
+        backgroundColor: inerte ? '#fff' : actif ? n.fondActif : n.fond,
         // Contour toujours present, transparent au repos : la puce ne change
         // pas de largeur en devenant active.
         borderWidth: n.contourActif ? 1.5 : 0,
@@ -96,7 +98,7 @@ function Puce({ libelle, sous, actif, n, inerte = false, onPress, dernier }) {
         marginRight: dernier ? 0 : 8,
       }}
     >
-      <Text style={{ fontFamily: n.police, fontSize: n.taille, color: actif ? n.texteActif : n.texte }}>
+      <Text style={{ fontFamily: n.police, fontSize: n.taille, color: inerte ? T.couleur.texte : actif ? n.texteActif : n.texte }}>
         {libelle}
       </Text>
       {deuxLignes ? (
@@ -201,7 +203,8 @@ export function FiltresGalerie({
   if (!titre && !avecCourses && !avecPostes) return null;
 
   return (
-    <View style={{ backgroundColor: C.fondApp, paddingTop: 8, paddingBottom: 8 }}>
+    // Titre de l epreuve : il appartient a ses puces (plus d air au-dessus).
+    <View style={{ backgroundColor: C.fondApp, paddingTop: titre ? 16 : 8, paddingBottom: 8 }}>
       {titre ? (
         <Text
           numberOfLines={1}
@@ -210,7 +213,7 @@ export function FiltresGalerie({
             fontSize: T.typo.champ?.taille || 15,
             color: T.couleur.texte,
             paddingHorizontal: padH,
-            marginBottom: avecPostes ? 10 : 0,
+            marginBottom: avecPostes ? 8 : 0,
           }}
         >
           {titre}

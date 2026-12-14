@@ -474,7 +474,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
     return evd.map((d, i) => {
       const km = d && d.km !== undefined && d.km !== null && d.km !== '' ? `${d.km} km` : '';
       const hasLabel = !!(d && d.label && String(d.label).trim());
-      const time = d && d.time && String(d.time).trim() ? String(d.time).trim() : '';
+      const time = d && d.time && String(d.time).trim() ? String(d.time).trim().replace(':', 'h') : '';
       // Un denivele de 0 n est pas une information : « Les Foulees Gourmandes »
       // affichait « 17:00 · 0 mD+ ». Les organisateurs laissent le champ a 0
       // quand le parcours est plat, ce qui va de soi sur une course sur route.

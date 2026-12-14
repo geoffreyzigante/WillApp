@@ -239,7 +239,7 @@ export function LigneEpreuve({
           <Text style={[textePastille, { color: kmManque ? C.error : V.texte }]}>km</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={onHeure} activeOpacity={0.7} accessibilityLabel="Heure de départ" style={[pastille, { width: 54 }]}>
-          <Text style={[textePastille, !time && { color: V.placeholder }]}>{time || 'Heure'}</Text>
+          <Text style={[textePastille, !time && { color: V.placeholder }]}>{time ? String(time).replace(':', 'h') : 'Heure'}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           activeOpacity={1}
@@ -422,7 +422,7 @@ export function BlocEpreuve({
           </View>
         </Ligne>
         <Ligne libelle="Heure">
-          <ChampBouton valeur={time} placeholder="Facultatif" onPress={onHeure} />
+          <ChampBouton valeur={time ? String(time).replace(':', 'h') : time} placeholder="Facultatif" onPress={onHeure} />
         </Ligne>
         <Ligne libelle="D+">
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
