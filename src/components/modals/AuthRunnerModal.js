@@ -390,6 +390,36 @@ export function AuthRunnerModal({ visible, onClose, onSuccess, onDismiss, onSelf
     }
   };
 
+  // Email deja inscrit : on emmene a la connexion, email rempli, au mot de
+  // passe (decision Geoffrey, 14 dec 2026). Meme geste que sur le site.
+  const versConnexion = () => {
+    setPassword('');
+    setPasswordConfirm('');
+    setError('');
+    setMode('login');
+    setEtapeLogin('motdepasse');
+    setRegisterStep('selfie');
+    setInfo('Tu as déjà un compte avec cet email. Entre ton mot de passe.');
+  };
+
+  // Des que l email est saisi a l inscription, sans attendre la fin du
+  // formulaire. Seul un compte deja coureur bascule : pour un compte
+  // organisateur seul, le serveur ajoute le role a l envoi. Panne reseau :
+  // rien, l envoi tranchera (409).
+  const verifierEmailInscription = async () => {
+    const mail = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return;
+    try {
+      const r = await fetch(`${API_URL}/auth/check-email-exists`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: mail }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d?.exists && d.has_roles?.includes('runner')) versConnexion();
+    } catch {}
+  };
+
   const submit = async () => {
     setError('');
     setEmailNonVerifie(null);
@@ -580,18 +610,10 @@ export function AuthRunnerModal({ visible, onClose, onSuccess, onDismiss, onSelf
         return;
       }
       if (!r.ok) {
-        // Email deja connu sous un autre role : le serveur fusionne tout seul
-        // si le mot de passe est le bon. Ici il ne l est pas — on vide le champ
-        // et on explique, plutot que de renvoyer vers l autre espace.
-        if (data.code === 'ACCOUNT_EXISTS_OTHER_ROLE' && data.password_mismatch) {
-          // Le compte existe : la suite logique est la connexion (et son
-          // « mot de passe oublié »), pas un formulaire d inscription qu on
-          // ne pourra pas valider. L email est conserve, le reste vide.
-          setPassword('');
-          setPasswordConfirm('');
-          setMode('login');
-          setRegisterStep('selfie');
-          setError("Tu as déjà un compte Will avec cet email. Connecte-toi : ton profil participant sera ajouté.");
+        // Email deja connu : la suite est la connexion (et son « mot de
+        // passe oublié »), pas un formulaire qu on ne pourra pas valider.
+        if (mode === 'register' && r.status === 409) {
+          versConnexion();
           setBusy(false);
           return;
         }
@@ -946,6 +968,7 @@ export function AuthRunnerModal({ visible, onClose, onSuccess, onDismiss, onSelf
                 returnKeyType={loginEtape1 ? 'next' : 'done'}
                 onSubmitEditing={loginEtape1 ? submit : undefined}
                 blurOnSubmit={!loginEtape1}
+                onBlur={mode === 'register' ? verifierEmailInscription : undefined}
                 style={fieldStyles.input}
               />
             </FloatingField>
@@ -1130,6 +1153,7 @@ export function AuthRunnerModal({ visible, onClose, onSuccess, onDismiss, onSelf
             )}
 
             {/* Erreur */}
+            {mode === 'login' && info && !error ? <Text style={{ fontFamily: 'Montserrat', color: C.primary, fontSize: 13, marginTop: 12 }}>{info}</Text> : null}
             {error ? <Text style={{ fontFamily: 'Montserrat', color: C.error, fontSize: 13, marginTop: 12 }}>{error}</Text> : null}
 
             {/* Compte non confirme : ce n est pas un mauvais mot de passe. */}
