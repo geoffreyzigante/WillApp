@@ -28,6 +28,7 @@ import { Secure, BIOMETRIC_CONSENT_KEY } from '../../services/secureStore';
 import {
   PHRASE_SELFIE_AVANT_COURSE,
 } from '../TexteConsentBiometrique';
+import { CtaWill } from '../CtaWill';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SelfieCameraModal } from './SelfieCameraModal';
 import { permissionCameraAvantOuverture } from '../../services/cameraPermission';
@@ -1131,15 +1132,12 @@ export function AuthRunnerModal({ visible, onClose, onSuccess, onDismiss, onSelf
                     )}
                   </TouchableOpacity>
                 </View>
-                <TouchableOpacity
+                <CtaWill
+                  label={selfieUri ? 'Continuer' : 'Prendre mon selfie'}
+                  variante="violet"
                   onPress={() => (selfieUri ? setRegisterStep('form') : ouvrirCamera())}
-                  activeOpacity={0.9}
-                  style={{ height: 50, borderRadius: 12, backgroundColor: T.primary, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', paddingHorizontal: 44 }}
-                >
-                  <Text style={{ color: '#fff', fontFamily: 'Montserrat-SemiBold', fontSize: 16 }}>
-                    {selfieUri ? 'Continuer' : 'Prendre mon selfie'}
-                  </Text>
-                </TouchableOpacity>
+                  style={{ alignSelf: 'center' }}
+                />
                 {selfieUri ? (
                   <TouchableOpacity onPress={() => ouvrirCamera()} style={{ paddingVertical: 14, alignItems: 'center', marginTop: 4 }}>
                     <Text style={{ color: T.primary, fontFamily: 'Montserrat-SemiBold', fontSize: 13 }}>Reprendre mon selfie</Text>
