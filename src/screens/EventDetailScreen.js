@@ -673,7 +673,7 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
               pointerEvents="none"
             />
           ) : null}
-          <View style={[s.eventCardCenter, { paddingRight: repliable ? 12 : 84, paddingTop: 16, paddingBottom: replie ? 18 : 16 }]}>
+          <View style={[s.eventCardCenter, { paddingRight: repliable ? 12 : 18, paddingTop: 16, paddingBottom: replie ? 18 : 16 }]}>
             {/* Trois lignes sont devenues deux (user 2026-10-20) : le lieu
                 suit la date, le type suit le nom. La hero perd la hauteur
                 d une ligne sans rien perdre de son contenu. */}
@@ -690,30 +690,11 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
               >
                 {event.name}
               </Text>
-              {repliable ? (
-                // Chevron sur la ligne du nom, replie comme deplie : 44 de
-                // cible, pastille de 32 au rayon 10 (meme pastille que Site
-                // et Itineraire).
-                <TouchableOpacity
-                  onPress={basculerHero}
-                  activeOpacity={0.7}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: !replie }}
-                  accessibilityLabel={replie ? "Afficher les infos de l'event" : "Masquer les infos de l'event"}
-                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: 4, marginRight: -4 }}
-                >
-                  <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' }}>
-                    <Svg width={14} height={8} viewBox="0 0 14 8" fill="none" style={{ transform: [{ rotate: replie ? '0deg' : '180deg' }] }}>
-                      <Path d="M1 1l6 6 6-6" stroke="#fff" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-                    </Svg>
-                  </View>
-                </TouchableOpacity>
-              ) : null}
             </View>
-            {(cityLabel(event.location) || event.event_type || (countdown && !avecPhotos)) ? (
+            {(cityLabel(event.location) || event.event_type || (countdown && !avecPhotos) || repliable) ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
                 {cityLabel(event.location) ? (
-                  <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-Medium', flexShrink: 0, maxWidth: '70%' }} numberOfLines={1}>
+                  <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-Medium', flexShrink: 0, maxWidth: '55%' }} numberOfLines={1}>
                     {cityLabel(event.location)}
                   </Text>
                 ) : null}
@@ -734,6 +715,25 @@ function EventDetailScreenInner({ event, onClose, onLogoPress, onOpenSelfie, sel
                     {countdown}
                   </Text>
                 ) : null}
+              {repliable ? (
+                // Chevron en bas a droite, sur la ligne du lieu, replie comme
+                // deplie : 44 de cible, pastille de 32 au rayon 10. Marges
+                // negatives : la ligne garde sa hauteur.
+                <TouchableOpacity
+                  onPress={basculerHero}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: !replie }}
+                  accessibilityLabel={replie ? "Afficher les infos de l'event" : "Masquer les infos de l'event"}
+                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: countdown && !avecPhotos ? 4 : 'auto', marginRight: -4, marginVertical: -13 }}
+                >
+                  <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' }}>
+                    <Svg width={14} height={8} viewBox="0 0 14 8" fill="none" style={{ transform: [{ rotate: replie ? '0deg' : '180deg' }] }}>
+                      <Path d="M1 1l6 6 6-6" stroke="#fff" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+                    </Svg>
+                  </View>
+                </TouchableOpacity>
+              ) : null}
               </View>
             ) : null}
             {!replie && (mapQuery || event.website || lienProgramme || ecrire || appeler) ? (
