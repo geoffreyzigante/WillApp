@@ -10384,6 +10384,8 @@ function App() {
           runnerApiFetch={runnerApiFetch}
           onLogout={logoutRunner}
           onUpdateProfile={updateRunnerProfile}
+          organisation={organizerSession ? { structure: organizerSession.profile?.organization, phone: organizerSession.profile?.phone } : null}
+          onOpenOrganisation={organizerSession ? () => setOrganizerProfileMenu(true) : undefined}
           // Meme delai que onDelete : l Alert de confirmation ne s affiche pas
           // si le menu est encore en train de se fermer (audit du 25/11).
           onDeleteAccount={() => apresMenu(() => deleteRunnerAccount())}

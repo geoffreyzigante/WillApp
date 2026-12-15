@@ -409,8 +409,10 @@ export function BurgerMenuModal({
                         <Text style={styles.menuLabel}>Espace organisateur</Text>
                       </View>
                     </View>
-                    <SousRow label="Mes events" onPress={fire(() => onOpenOrgRole && onOpenOrgRole('organizer'))} />
-                    <SousRow label="Mon compte" onPress={empiler(onOpenOrganizerAccount)} dernier={!caps.photographerMode} />
+                    {/* Un seul compte Will (decision du 8 dec., deja au point sur le
+                        site) : « Mon compte » organisateur n est plus a part,
+                        l organisation vit dans Mon compte. */}
+                    <SousRow label="Mes events" onPress={fire(() => onOpenOrgRole && onOpenOrgRole('organizer'))} dernier={!caps.photographerMode} />
                   </>
                 ) : (
                   /* Sans espace organisateur, « Espace organisateur » ne

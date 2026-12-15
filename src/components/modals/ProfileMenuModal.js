@@ -74,7 +74,7 @@ function Action({ label, onPress, ton = 'normal', dernier }) {
   );
 }
 
-export function ProfileMenuModal({ visible, onClose, onBack, selfieUri, onView, onRetake, onDelete, runnerSession, runnerApiFetch, onLogout, onUpdateProfile, onDeleteAccount, onDeleteFaceData, onTokenRenouvele, uploadState = 'idle', onRetryUpload, heroOffset = 0, onActiverNotifs }) {
+export function ProfileMenuModal({ visible, onClose, onBack, selfieUri, onView, onRetake, onDelete, runnerSession, runnerApiFetch, onLogout, onUpdateProfile, onDeleteAccount, onDeleteFaceData, onTokenRenouvele, uploadState = 'idle', onRetryUpload, heroOffset = 0, onActiverNotifs, organisation = null, onOpenOrganisation }) {
   // Transition "axe partage" : ce qui part recule vers la gauche en
   // s effacant, ce qui arrive vient de la droite — la meme grammaire que les
   // grandes apps iOS. Trois choses jouent ensemble et se recouvrent :
@@ -393,6 +393,21 @@ export function ProfileMenuModal({ visible, onClose, onBack, selfieUri, onView, 
                   </View>
                 </View>
               )}
+
+              {/* Un seul compte Will : l organisation (structure, telephone) se
+                  lit et se modifie ici, plus dans un « Mon compte » organisateur
+                  a part. Ce bloc n apparait que si le compte porte le role
+                  organisateur (meme regle que le site). */}
+              {profile && !editing && !changingPwd && organisation ? (
+                <View style={drawer.section}>
+                  <Text style={drawer.secLabel}>Organisation</Text>
+                  <Ligne label="Structure" value={organisation.structure || "Pas d'organisation"} />
+                  <Ligne label="Téléphone" value={organisation.phone || 'Non renseigné'} dernier />
+                  {onOpenOrganisation ? (
+                    <Action label="Modifier mon organisation" onPress={onOpenOrganisation} ton="lien" dernier />
+                  ) : null}
+                </View>
+              ) : null}
 
               {profile && !editing && !changingPwd && (
                 <View style={drawer.section}>
