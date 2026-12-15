@@ -12,7 +12,7 @@ import { Icon } from '../components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { EtatVideWill } from '../components/EtatVideWill';
 import { Haptics } from '../services/haptics';
-import { EventCard } from '../components/EventCard';
+import { EventCard, UpcomingCard, HAUTEUR_CARTE_A_VENIR } from '../components/EventCard';
 import { HotOnesCarousel } from '../components/HotOnesCarousel';
 import { RefreshableScrollView } from '../components/loaders';
 import { C } from '../constants/colors';
@@ -515,8 +515,10 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
           )
         ) : (
           <>
-            {filtered.map((event) => (
-              <EventCard
+            {filtered.map((event) => {
+              const Carte = tab === 'upcoming' ? UpcomingCard : EventCard;
+              return (
+              <Carte
                 key={event.code}
                 event={event}
                 onPress={() => onOpenEvent(event)}
@@ -524,7 +526,8 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
                 onToggleFollow={() => onToggleFollow(event.code)}
                 style={{ marginBottom: 8 }}
               />
-            ))}
+              );
+            })}
             {/* Padding placeholder cards (mirror vitrine PAD_TO=5).
                 Sur app on padde a 4 cards visibles. 1ere placeholder en
                 tab "upcoming" = CTA "Lancer mon event". */}
@@ -575,7 +578,7 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
                     key={`ph-${i}`}
                     pointerEvents="none"
                     style={{
-                      height: 108,
+                      height: HAUTEUR_CARTE_A_VENIR,
                       backgroundColor: '#EDE7FF',
                       borderRadius: 18,
                       marginBottom: 8,
