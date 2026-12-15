@@ -23,30 +23,12 @@ import { s } from '../../constants/styles';
 import { formSectionStyle } from '../../constants/formStyles';
 import { API_URL } from '../../constants/api';
 import { api } from '../../services/api';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { UPLOAD_QUEUE_KEY } from '../../constants/queue';
-import { choisirIdentifiant } from '../../utils/identitePhotographe';
 import { formatDateLong, cityLabel, isUpcoming } from '../../utils/format';
 import { PinInputRow } from '../PinInputRow';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Icon } from '../Icon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lh } from '../../constants/typo';
-
-// Un identifiant par telephone, garde d une connexion a l autre.
-const CLE_APPAREIL = '@will_appareil_photo';
-async function identifiantAppareil(code) {
-  let file = [];
-  let stocke = null;
-  try { file = JSON.parse(await AsyncStorage.getItem(UPLOAD_QUEUE_KEY)) || []; } catch {}
-  try { stocke = await AsyncStorage.getItem(CLE_APPAREIL); } catch {}
-  const id = choisirIdentifiant({ file, code, stocke });
-  // On ne retient que les identifiants propres a un telephone.
-  if (id !== stocke && id.startsWith('willapp-')) {
-    try { await AsyncStorage.setItem(CLE_APPAREIL, id); } catch {}
-  }
-  return id;
-}
 
 export function LoginModal({ visible, role, events, onClose, onSuccess }) {
   const insets = useSafeAreaInsets();
@@ -174,8 +156,7 @@ export function LoginModal({ visible, role, events, onClose, onSuccess }) {
     }
     setBusy(true);
     try {
-      const nom = role === 'photographer' ? await identifiantAppareil(code) : 'photographer';
-      const r = await api.login(code.trim(), pwd, role, nom);
+      const r = await api.login(code.trim(), pwd, role, 'photographer');
       setBusy(false);
       if (!r?.token) {
         // Chaque refus a SA phrase : « PIN incorrect » n est vrai que pour

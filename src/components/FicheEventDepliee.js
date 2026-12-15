@@ -262,7 +262,7 @@ function libellePhotographe(pid) {
   const id = String(pid || '').toLowerCase();
   if (id === 'photographer' || id === 'participant' || id === 'photographe') return 'Photographe';
   if (id === 'organizer' || id === 'organisateur') return 'Organisateur';
-  if (/^(willapp|ph)-/.test(id) || /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(id)) return 'Photographe';
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(id)) return 'Photographe';
   return String(pid || '').replace(/-/g, ' ');
 }
 
