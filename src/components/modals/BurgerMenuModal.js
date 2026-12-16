@@ -403,16 +403,14 @@ export function BurgerMenuModal({
                         avec ses deux destinations. "Mon compte organisateur"
                         pose au meme niveau que les espaces n etait pas
                         comprehensible (decision user 2026-08-31). */}
-                    <View style={[styles.menuRow, styles.menuRowSepare]}>
-                      <View style={styles.menuRowInner}>
-                        <View style={styles.menuIcon}><Icon.GearOrg size={19} color={C.primary} /></View>
-                        <Text style={styles.menuLabel}>Espace organisateur</Text>
-                      </View>
-                    </View>
-                    {/* Un seul compte Will (decision du 8 dec., deja au point sur le
-                        site) : « Mon compte » organisateur n est plus a part,
-                        l organisation vit dans Mon compte. */}
-                    <SousRow label="Mes events" onPress={fire(() => onOpenOrgRole && onOpenOrgRole('organizer'))} dernier={!caps.photographerMode} />
+                    {/* Une seule entree : « Mes events » repetait « Espace
+                        organisateur » (retire du site le 5/12). */}
+                    <MenuRow
+                      icon={<Icon.GearOrg size={19} color={C.primary} />}
+                      label="Espace organisateur"
+                      onPress={fire(() => onOpenOrgRole && onOpenOrgRole('organizer'))}
+                      dernier={!caps.photographerMode}
+                    />
                   </>
                 ) : (
                   /* Sans espace organisateur, « Espace organisateur » ne
@@ -492,13 +490,11 @@ export function BurgerMenuModal({
                         avec ses deux destinations. "Mon compte organisateur"
                         pose au meme niveau que les espaces n etait pas
                         comprehensible (decision user 2026-08-31). */}
-                    <View style={[styles.menuRow, styles.menuRowSepare]}>
-                      <View style={styles.menuRowInner}>
-                        <View style={styles.menuIcon}><Icon.GearOrg size={19} color={C.primary} /></View>
-                        <Text style={styles.menuLabel}>Espace organisateur</Text>
-                      </View>
-                    </View>
-                    <SousRow label="Mes events" onPress={fire(() => onOpenOrgRole && onOpenOrgRole('organizer'))} />
+                    <MenuRow
+                      icon={<Icon.GearOrg size={19} color={C.primary} />}
+                      label="Espace organisateur"
+                      onPress={fire(() => onOpenOrgRole && onOpenOrgRole('organizer'))}
+                    />
                     <SousRow label="Mon compte" onPress={empiler(onOpenOrganizerAccount)} dernier={!caps.photographerMode} />
                   </>
                 ) : (

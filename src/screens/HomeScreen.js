@@ -12,7 +12,7 @@ import { Icon } from '../components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { EtatVideWill } from '../components/EtatVideWill';
 import { Haptics } from '../services/haptics';
-import { EventCard, UpcomingCard, HAUTEUR_CARTE_A_VENIR } from '../components/EventCard';
+import { EventCard } from '../components/EventCard';
 import { HotOnesCarousel } from '../components/HotOnesCarousel';
 import { RefreshableScrollView } from '../components/loaders';
 import { C } from '../constants/colors';
@@ -551,10 +551,8 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
           )
         ) : (
           <>
-            {filtered.map((event) => {
-              const Carte = tab === 'upcoming' ? UpcomingCard : EventCard;
-              return (
-              <Carte
+            {filtered.map((event) => (
+              <EventCard
                 key={event.code}
                 event={event}
                 onPress={() => onOpenEvent(event)}
@@ -562,8 +560,7 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
                 onToggleFollow={() => onToggleFollow(event.code)}
                 style={{ marginBottom: 8 }}
               />
-              );
-            })}
+            ))}
             {/* « Chercher un event » au bout des passes, comme sur le site :
                 meme barre que la loupe, plus pres du pouce en fin de liste. */}
             {tab === 'past' && !searchOpen && (
@@ -577,7 +574,7 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
                   colors={['#EDE4FF', 'rgba(237,228,255,0.55)']}
                   start={{ x: 0, y: 0.5 }}
                   end={{ x: 1, y: 0.5 }}
-                  style={{ height: HAUTEUR_CARTE_A_VENIR, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 }}
+                  style={{ height: 108, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 }}
                 >
                   <Svg width={16} height={16} viewBox="0 0 20 20" fill="none">
                     <Path d="M8.6 1.7a6.9 6.9 0 1 0 0 13.8a6.9 6.9 0 1 0 0-13.8ZM13.8 13.8l4.9 4.9" stroke="#8B4DFF" strokeWidth={2} strokeLinecap="round" />
@@ -600,22 +597,22 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
                     key={`cta-${i}`}
                     activeOpacity={0.85}
                     onPress={() => onOpenOrgRole && onOpenOrgRole('create')}
-                    style={{
-                      backgroundColor: '#EDE7FF',
-                      borderRadius: 18,
-                      paddingVertical: 22,
-                      paddingHorizontal: 22,
-                      marginBottom: 8,
-                      alignItems: 'center',
-                    }}
+                    style={{ marginBottom: 8, borderRadius: 18, overflow: 'hidden' }}
                   >
+                    {/* Meme degrade que les cases du site. */}
+                    <LinearGradient
+                      colors={['#EDE4FF', 'rgba(237,228,255,0.55)']}
+                      start={{ x: 0, y: 0.5 }}
+                      end={{ x: 1, y: 0.5 }}
+                      style={{ minHeight: 108, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center' }}
+                    >
                     <Text style={{
-                      color: '#C9B6FF',
-                      fontFamily: 'AVEstiana',
-                      fontSize: 16,
+                      color: '#8B4DFF',
+                      fontFamily: 'AVEstiana-Bold',
+                      fontSize: 17,
                       textAlign: 'center',
-                      marginBottom: 12,
-                      lineHeight: lh(16, 19),
+                      marginBottom: 8,
+                      lineHeight: lh(17, 22),
                     }}>
                       Envie d'utiliser Will{'\n'}sur un prochain event ?
                     </Text>
@@ -632,18 +629,16 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
                         <Path d="m9 18 6-6-6-6" stroke={C.primary} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
                       </Svg>
                     </View>
+                    </LinearGradient>
                   </TouchableOpacity>
                 ) : (
-                  <View
+                  <LinearGradient
                     key={`ph-${i}`}
                     pointerEvents="none"
-                    style={{
-                      height: HAUTEUR_CARTE_A_VENIR,
-                      backgroundColor: '#EDE7FF',
-                      borderRadius: 18,
-                      marginBottom: 8,
-                      opacity: 0.6,
-                    }}
+                    colors={['#EDE4FF', 'rgba(237,228,255,0.2)']}
+                    start={{ x: 0, y: 0.5 }}
+                    end={{ x: 1, y: 0.5 }}
+                    style={{ height: 108, borderRadius: 18, marginBottom: 8 }}
                   />
                 );
               });

@@ -204,7 +204,7 @@ export function FiltresGalerie({
 
   return (
     // Titre de l epreuve : il appartient a ses puces (plus d air au-dessus).
-    <View style={{ backgroundColor: C.fondApp, paddingTop: titre ? 16 : 8, paddingBottom: 8 }}>
+    <View style={{ backgroundColor: C.fondApp, paddingTop: titre ? 6 : 8, paddingBottom: 8 }}>
       {titre ? (
         <Text
           numberOfLines={1}
@@ -213,7 +213,7 @@ export function FiltresGalerie({
             fontSize: T.typo.champ?.taille || 15,
             color: T.couleur.texte,
             paddingHorizontal: padH,
-            marginBottom: avecPostes ? 8 : 0,
+            marginBottom: avecCourses || avecPostes ? 12 : 0,
           }}
         >
           {titre}

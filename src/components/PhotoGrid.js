@@ -12,7 +12,7 @@
 //   et profile.
 
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TouchableOpacity, Dimensions } from 'react-native';
+import { View, Text, TouchableOpacity, Dimensions, Animated } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import Svg, { Path } from 'react-native-svg';
 import { C } from '../constants/colors';
@@ -20,6 +20,23 @@ import { s } from '../constants/styles';
 import { FavStar } from './FavStar';
 
 const { width: SCREEN_W } = Dimensions.get('window');
+
+// Case en attente de son image : elle pulse. Un aplat immobile ne disait pas
+// si la photo arrivait ou si l app etait bloquee.
+function Pouls() {
+  const op = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const boucle = Animated.loop(Animated.sequence([
+      Animated.timing(op, { toValue: 1, duration: 650, useNativeDriver: true }),
+      Animated.timing(op, { toValue: 0, duration: 650, useNativeDriver: true }),
+    ]));
+    boucle.start();
+    return () => boucle.stop();
+  }, [op]);
+  return (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 12, backgroundColor: '#C9B6FF', opacity: op }} />
+  );
+}
 
 export const PhotoCell = React.memo(function PhotoCell({ photo, size, onPress, showHeart, isFav, onToggleFav, favIndicator = false }) {
   const [errored, setErrored] = useState(false);
@@ -31,6 +48,7 @@ export const PhotoCell = React.memo(function PhotoCell({ photo, size, onPress, s
   const [essai, setEssai] = useState(0);
   useEffect(() => { setErrored(false); setEssai(0); }, [photo?.id, photo?.uri]);
   const cellRef = useRef(null);
+  const [chargee, setChargee] = useState(null);
   // size optionnel :
   //   - number  -> carre {width: n, height: n}
   //   - object  -> {width, height} explicites (masonry hauteurs variables)
@@ -63,6 +81,7 @@ export const PhotoCell = React.memo(function PhotoCell({ photo, size, onPress, s
     >
       {/* Bg gris affiche pendant le chargement et en cas d'erreur (fallback) */}
       <View style={{ flex: 1, borderRadius: 12, backgroundColor: C.primaryLight, overflow: 'hidden' }}>
+        {!errored && chargee !== `${photo.id}-${essai}` && <Pouls />}
         {!errored && (
           <ExpoImage
             key={`img-${photo.id}-${essai}`}
@@ -73,6 +92,7 @@ export const PhotoCell = React.memo(function PhotoCell({ photo, size, onPress, s
             priority="low"
             transition={200}
             recyclingKey={`${photo.id}-${essai}`}
+            onLoad={() => setChargee(`${photo.id}-${essai}`)}
             onError={(e) => {
               console.warn('[gallery] image load failed:', photo.uri, e?.error || e);
               setErrored(true);
@@ -177,6 +197,7 @@ export function PhotoGrid({ photos = [], onPress, photoFavoritesSet, onToggleFav
 // (caller recoit position absolute pour anime depuis cette thumb).
 export function PhotoGridItem({ p, i, photos, onPress, showHearts, fav, onToggleFavorite, selectionMode = false, selected = false, onToggleSelect, itemStyle }) {
   const itemRef = useRef(null);
+  const [chargee, setChargee] = useState(null);
   // Audit coureur 16 -- cette cellule-ci n avait ni onError, ni marque
   // visuelle, ni fond : une vignette qui ne chargeait pas laissait un trou
   // blanc indistinguable d une photo claire, et rien ne permettait de
@@ -210,6 +231,7 @@ export function PhotoGridItem({ p, i, photos, onPress, showHearts, fav, onToggle
         position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
         borderRadius: 12, backgroundColor: C.primaryLight,
       }} />
+      {!errored && chargee !== `${p.id}-${essai}` && <Pouls />}
       {!errored ? (
         <ExpoImage
           key={`img-${p.id}-${essai}`}
@@ -220,6 +242,7 @@ export function PhotoGridItem({ p, i, photos, onPress, showHearts, fav, onToggle
           priority="low"
           transition={100}
           recyclingKey={`${p.id}-${essai}`}
+          onLoad={() => setChargee(`${p.id}-${essai}`)}
           onError={(e) => {
             console.warn('[grid] image load failed:', p.uri, e?.error || e);
             setErrored(true);
