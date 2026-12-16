@@ -561,9 +561,9 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
                 style={{ marginBottom: 8 }}
               />
             ))}
-            {/* « Chercher un event » au bout des passes, comme sur le site :
-                meme barre que la loupe, plus pres du pouce en fin de liste. */}
-            {tab === 'past' && !searchOpen && (
+            {/* « Chercher un event » : premiere case vide sous la liste, comme sur
+                le site. Meme barre que la loupe. */}
+            {(tab === 'past' || tab === 'upcoming') && !searchOpen && (
               <TouchableOpacity
                 activeOpacity={0.85}
                 onPress={() => setSearchOpen(true)}
