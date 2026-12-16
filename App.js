@@ -6395,7 +6395,7 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
         // la session arrive de manière asynchrone après l'ouverture du modal, un
         // second useEffect ci-dessous (deps [visible, isEdit, organizerSession])
         // re-tire l'email tant que l'utilisateur n'a rien saisi.
-        setWebsite(''); setContact(''); setContactAdmin(organizerSession?.profile?.email || ''); setPhone(''); setEstimatedParticipants(''); setMessage(''); setDistances([{ type: '', label: '', label_only: false, km: '', time: '', elevation: '' }]); setTardOuvert(false); setEpOuverte(0);
+        setWebsite(''); setContact(''); setContactAdmin(organizerSession?.profile?.email || ''); setPhone(''); setEstimatedParticipants(''); setMessage(''); setDistances([]); setTardOuvert(false); setEpOuverte(0);
         setCoverImage(null); setPendingCoverLocal(null);
       }
     }
@@ -7044,9 +7044,16 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
                   onRetirer={() => { removeDistance(idx); setEpOuverte(-1); }}
                 />
               ))}
+              {showErr[1] && distances.length === 0 ? <AideFeuille erreur>Ajoutez votre première épreuve.</AideFeuille> : null}
+              {distances.length === 0 ? (
+            <TouchableOpacity onPress={() => { setEpOuverte(distances.length); addDistance(); }} accessibilityRole="button" activeOpacity={0.85} style={{ backgroundColor: C.primary, borderRadius: 14, paddingVertical: 18, alignItems: 'center' }}>
+              <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, color: '#fff' }}>+ Ajouter ma première épreuve</Text>
+            </TouchableOpacity>
+          ) : (
               <TouchableOpacity onPress={() => { setEpOuverte(distances.length); addDistance(); }} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 }}>
                 <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: C.primary }}>+ Ajouter une épreuve</Text>
               </TouchableOpacity>
+              )}
 
               <TitreFeuille>Contact public</TitreFeuille>
               <AideFeuille>Visible par les coureurs sur la page de l'event. Un seul suffit.</AideFeuille>

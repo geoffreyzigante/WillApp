@@ -720,9 +720,15 @@ export function EditEventSheet({ event, organizerApiFetch, organizerSession, onC
               onBlur={() => valider.distances()}
             />
           ))}
+          {courses.length === 0 ? (
+            <TouchableOpacity onPress={ajouterCourse} accessibilityRole="button" activeOpacity={0.85} style={{ backgroundColor: C.primary, borderRadius: 14, paddingVertical: 18, alignItems: 'center' }}>
+              <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 15, color: '#fff' }}>+ Ajouter ma première épreuve</Text>
+            </TouchableOpacity>
+          ) : (
           <TouchableOpacity onPress={ajouterCourse} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: inline ? 0 : 4 }}>
             <Text style={{ fontFamily: 'Montserrat-SemiBold', fontSize: 14, color: inline ? V.texte : C.primary }}>+ Ajouter une épreuve</Text>
           </TouchableOpacity>
+          )}
 
           <TitreFeuille>Contact public</TitreFeuille>
           <AideFeuille erreur={contactManque}>
