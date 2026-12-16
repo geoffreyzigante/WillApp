@@ -5,7 +5,7 @@
 
 import { VerifyEmailBanner } from '../components/VerifyEmailBanner';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { View, Text, TouchableOpacity, TextInput, Animated, Keyboard, Pressable, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, Animated, Keyboard, Pressable, StyleSheet, LayoutAnimation } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { BlurView } from 'expo-blur';
 import { Icon } from '../components/Icon';
@@ -160,6 +160,16 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
     }
     return da.localeCompare(db);
   });
+  // La liste ne saute pas : quand elle change sans changer d onglet (frappe
+  // dans la recherche, favori retire), les cartes glissent et se fondent.
+  // Le changement d onglet, lui, a deja son propre fondu.
+  const cleListe = `${contentIdx}|${filtered.map((e) => e.code).join(',')}`;
+  const cleListeRef = useRef(cleListe);
+  if (cleListeRef.current !== cleListe) {
+    const memeOnglet = cleListeRef.current.split('|')[0] === String(contentIdx);
+    cleListeRef.current = cleListe;
+    if (memeOnglet) LayoutAnimation.configureNext(LayoutAnimation.create(260, 'easeInEaseOut', 'opacity'));
+  }
   // Resolution on-demand du code exact. Ne tire que si la saisie ressemble
   // a un slug et qu'aucun event deja charge ne porte ce code.
   useEffect(() => {
@@ -465,7 +475,21 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
           />
         )}
         {filtered.length === 0 ? (
-          tab === 'follows' ? (
+          q && !(eventsLoadError && events.length === 0) ? (
+          /* Recherche sans resultat : dire ce qui a ete cherche et donner la
+             sortie, comme sur le site. */
+          <View style={{ paddingVertical: 28, paddingHorizontal: 18, borderRadius: 18, backgroundColor: '#EDE7FF', alignItems: 'center' }}>
+            <Text style={{ color: C.text, fontSize: 19, lineHeight: lh(19, 24), textAlign: 'center', fontFamily: 'AVEstiana-Bold' }}>
+              {`Aucun event pour « ${searchQuery.trim()} »`}
+            </Text>
+            <Text style={{ color: C.textSoft, fontSize: 13, lineHeight: lh(13, 19, 'Montserrat'), textAlign: 'center', fontFamily: 'Montserrat', marginTop: 8 }}>
+              Essaie un autre nom ou une ville, ou saisis le code reçu de l’organisateur.
+            </Text>
+            <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={10} style={{ marginTop: 14, backgroundColor: '#fff', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 18 }}>
+              <Text style={{ color: C.primary, fontSize: 13, fontFamily: 'Montserrat-SemiBold' }}>Effacer la recherche</Text>
+            </TouchableOpacity>
+          </View>
+          ) : tab === 'follows' ? (
             <EtatVideWill
               variante="suivis"
               titre={'Pas encore\nde suivis'}
