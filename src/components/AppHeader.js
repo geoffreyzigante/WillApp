@@ -8,7 +8,7 @@
 import { lh } from '../constants/typo';
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, Defs, Mask, Rect, Circle } from 'react-native-svg';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Icon } from './Icon';
@@ -89,19 +89,21 @@ export function AppHeader({ runnerFirstName = '', selfieUri = null, selfieUpload
             accessibilityLabel="Menu"
           >
             <Svg width={40} height={40} viewBox="0 0 126.78 126.78" style={StyleSheet.absoluteFillObject}>
-              <Path d={FLEUR_D} fill={C.primary} />
+              {/* La fleur est echancree autour de la pastille : ni contour
+                  blanc, ni matiere dessous. */}
+              <Defs>
+                <Mask id="trouPastille" maskUnits="userSpaceOnUse" x="0" y="0" width="126.78" height="126.78">
+                  <Rect x="0" y="0" width="126.78" height="126.78" fill="#fff" />
+                  {selfieOk ? <Circle cx="112" cy="17.5" r="21" fill="#000" /> : null}
+                </Mask>
+              </Defs>
+              <Path d={FLEUR_D} fill={C.primary} mask="url(#trouPastille)" />
             </Svg>
             <Text style={{ color: '#fff', fontFamily: 'Montserrat-Bold', fontSize: 14, lineHeight: lh(14, 16) }} allowFontScaling={false}>
               {String(runnerFirstName).trim().charAt(0).toUpperCase()}
             </Text>
             {selfieOk ? (
-              <View style={{
-                position: 'absolute',
-                top: 0, right: -2,
-                width: 14, height: 14, borderRadius: 7,
-                backgroundColor: '#10B981',
-                borderWidth: 2, borderColor: '#fff',
-              }} />
+              <View style={{ position: 'absolute', top: 1, right: 0, width: 9, height: 9, borderRadius: 4.5, backgroundColor: '#10B981' }} />
             ) : null}
           </TouchableOpacity>
         ) : (

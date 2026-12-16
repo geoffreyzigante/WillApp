@@ -14,7 +14,7 @@ import Constants from 'expo-constants';
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { GrainViolet } from '../GrainViolet';
 import { Modal, View, Text, TouchableOpacity, ScrollView, StyleSheet, Animated, Dimensions, Platform, Alert, StatusBar } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, Defs, Mask, Rect, Circle, ClipPath, G, Image as SvgImage } from 'react-native-svg';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image as ExpoImage } from 'expo-image';
@@ -339,20 +339,29 @@ export function BurgerMenuModal({
                     accessibilityLabel={selfieUri ? 'Ouvrir mon compte' : 'Prendre mon selfie'}
                     style={styles.heroAvatarWrap}
                   >
-                    <View style={styles.heroAvatar}>
-                      {selfieUri ? (
-                        <ExpoImage
-                          source={{ uri: selfieUri }}
-                          style={styles.heroSelfie}
-                          contentFit="cover"
-                          transition={0}
-                          cachePolicy="memory-disk"
-                          priority="high"
-                        />
-                      ) : (
+                    {/* Avatar echancre autour de la pastille (ni contour, ni
+                        matiere dessous) : le disque et la photo sont masques. */}
+                    <Svg width={58} height={58} viewBox="0 0 58 58">
+                      <Defs>
+                        <Mask id="trouHero" maskUnits="userSpaceOnUse" x="0" y="0" width="58" height="58">
+                          <Rect x="0" y="0" width="58" height="58" fill="#fff" />
+                          <Circle cx="50" cy="50" r="7.5" fill="#000" />
+                        </Mask>
+                        <ClipPath id="rondHero"><Circle cx="29" cy="29" r="29" /></ClipPath>
+                      </Defs>
+                      <G mask="url(#trouHero)">
+                        <Circle cx="29" cy="29" r="29" fill="rgba(255,255,255,0.22)" />
+                        {selfieUri ? (
+                          <SvgImage href={{ uri: selfieUri }} x="0" y="0" width="58" height="58" preserveAspectRatio="xMidYMid slice" clipPath="url(#rondHero)" />
+                        ) : null}
+                        <Circle cx="29" cy="29" r="28" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="2" />
+                      </G>
+                    </Svg>
+                    {selfieUri ? null : (
+                      <View pointerEvents="none" style={styles.heroAvatarVide}>
                         <Icon.User size={26} color="#FFFFFF" />
-                      )}
-                    </View>
+                      </View>
+                    )}
                     <View style={[styles.heroDot, { backgroundColor: selfieOk ? '#34D399' : '#B42318' }]} />
                   </TouchableOpacity>
                   <Text style={styles.heroName} numberOfLines={1}>
@@ -591,18 +600,10 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   heroAvatarWrap: { width: 58, height: 58, marginBottom: 12 },
-  heroAvatar: {
-    width: 58, height: 58, borderRadius: 29,
-    backgroundColor: 'rgba(255,255,255,0.22)',
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.75)',
-    alignItems: 'center', justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  heroSelfie: { width: '100%', height: '100%' },
+  heroAvatarVide: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   heroDot: {
-    position: 'absolute', right: 0, bottom: 0,
-    width: 15, height: 15, borderRadius: 8,
-    borderWidth: 2.5, borderColor: '#8B5CF6',
+    position: 'absolute', left: 45, top: 45,
+    width: 10, height: 10, borderRadius: 5,
   },
   heroName: {
     fontFamily: 'AVEstiana',
