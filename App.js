@@ -70,6 +70,7 @@ import { API_URL, PRICE_PER_PHOTO_EUR } from './src/constants/api';
 import { completionOf } from './src/utils/eventCompletion';
 import { BoutonApple } from './src/components/BoutonApple';
 import { lh, MARGE_HAUT_FEUILLE } from './src/constants/typo';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   LAST_CAPTURE_KEY,
   PENDING_DIR_NAME,
@@ -6134,6 +6135,8 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
 
 
 function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, organizerSession, organizerApiFetch, editEvent, demanderCompte }) {
+  const encarts = useSafeAreaInsets();
+  const opaciteBandeau = useRef(new Animated.Value(0)).current;
   const isEdit = !!editEvent;
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
@@ -6912,7 +6915,11 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
               automaticallyAdjustKeyboardInsets
-              onScroll={(e) => { decalageScrollRef.current = e.nativeEvent.contentOffset.y; }}
+              onScroll={(e) => {
+                const y = e.nativeEvent.contentOffset.y;
+                decalageScrollRef.current = y;
+                opaciteBandeau.setValue(Math.min(1, Math.max(0, (y - 60) / 60)));
+              }}
               scrollEventThrottle={16}
               contentContainerStyle={{ paddingBottom: 22 + (Platform.OS === 'ios' ? 0 : hauteurClavier) }}
             >
@@ -7286,6 +7293,12 @@ function CreateEventModal({ visible, onClose, onCreated, onCree, onCompteApple, 
               )}
               </View>
             </ScrollView>
+            {/* La carte defile : ce bandeau garde l heure et la batterie (blanches)
+                lisibles au lieu de les laisser sur les champs. */}
+            <Animated.View
+              pointerEvents="none"
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, height: encarts.top || StatusBar.currentHeight || 20, backgroundColor: (eventType ? colorForType(eventType) : null) || C.primary, opacity: opaciteBandeau }}
+            />
 
 
             {/* Un seul geste, en bas, sur son propre socle : sans filet, la

@@ -5,7 +5,7 @@
 
 import { VerifyEmailBanner } from '../components/VerifyEmailBanner';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { View, Text, TouchableOpacity, TextInput, Animated, Keyboard, Pressable, StyleSheet, LayoutAnimation } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, Animated, Keyboard, Pressable, StyleSheet, LayoutAnimation, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { BlurView } from 'expo-blur';
 import { Icon } from '../components/Icon';
@@ -30,6 +30,7 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
   // ce chemin, un event prive est inatteignable depuis l'app coureur.
   // Meme motif que LoginModal (debounce 250 ms + guard cleanup).
   const [searchExtra, setSearchExtra] = useState(null);
+  const { height: hauteurEcran } = useWindowDimensions();
   // Champ "Code event" : chemin DIRECT, independant de la liste et de la
   // recherche textuelle. C'est le pendant exact de la barre composee du site
   // (index.html #events-code-form) et de celle de LoginModal. La recherche
@@ -464,11 +465,14 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
 
       {/* Events list / etat vide. Cas special : Favoris en deconnecte
           -> empty state pedagogique 3 etapes (compte / selfie / favori). */}
-      <Animated.View style={{ opacity: contentFade, transform: [{ translateX: contentSlideX }] }}>
+      {/* minHeight pendant la recherche : une liste courte ou vide ne permettrait
+          pas de faire monter les filtres, et le clavier cacherait le resultat. */}
+      <Animated.View style={{ opacity: contentFade, transform: [{ translateX: contentSlideX }], minHeight: searchOpen ? hauteurEcran : undefined }}>
         {/* Recherche ouverte : un tap n importe ou dans la liste la referme.
             Le voile est AU-DESSUS des cards et consomme le tap — sinon on
             ouvrirait un event en voulant juste fermer la recherche. */}
-        {searchOpen && (
+        {/* Pas de voile sans resultat : il avalerait « Effacer la recherche ». */}
+        {searchOpen && filtered.length > 0 && (
           <Pressable
             onPress={() => closeSearch()}
             style={[StyleSheet.absoluteFillObject, { zIndex: 10 }]}
@@ -478,22 +482,22 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
         {filtered.length === 0 ? (
           q && !(eventsLoadError && events.length === 0) ? (
           /* Recherche sans resultat : fleur et loupe, comme sur le site. */
-          <View style={{ paddingVertical: 32, paddingHorizontal: 18, alignItems: 'center' }}>
-            <View style={{ width: 76, height: 76, alignItems: 'center', justifyContent: 'center' }}>
-              <Svg width={76} height={76} viewBox="0 0 126.78 126.78" style={{ position: 'absolute' }}>
+          <View style={{ paddingTop: 8, paddingBottom: 24, paddingHorizontal: 18, alignItems: 'center' }}>
+            <View style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>
+              <Svg width={56} height={56} viewBox="0 0 126.78 126.78" style={{ position: 'absolute' }}>
                 <Path d={FLEUR_D} fill="#EDE4FF" />
               </Svg>
-              <Svg width={26} height={26} viewBox="0 0 20 20" fill="none">
+              <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
                 <Path d="M8.6 1.7a6.9 6.9 0 1 0 0 13.8a6.9 6.9 0 1 0 0-13.8ZM13.6 13.6l4.6 4.6" stroke={C.primary} strokeWidth={2} strokeLinecap="round" />
               </Svg>
             </View>
-            <Text style={{ color: C.text, fontSize: 22, lineHeight: lh(22, 29), textAlign: 'center', fontFamily: 'AVEstiana-Bold', marginTop: 16 }}>
+            <Text style={{ color: C.text, fontSize: 22, lineHeight: lh(22, 29), textAlign: 'center', fontFamily: 'AVEstiana-Bold', marginTop: 10 }}>
               Aucun event trouvé
             </Text>
-            <Text style={{ color: C.textSoft, fontSize: 13, lineHeight: lh(13, 19, 'Montserrat'), textAlign: 'center', fontFamily: 'Montserrat', marginTop: 6 }}>
+            <Text style={{ color: C.textSoft, fontSize: 13, lineHeight: lh(13, 19, 'Montserrat'), textAlign: 'center', fontFamily: 'Montserrat', marginTop: 4 }}>
               Essaie un autre nom, une ville ou le code de l’organisateur.
             </Text>
-            <TouchableOpacity onPress={() => setSearchQuery('')} accessibilityRole="button" style={{ marginTop: 18, minHeight: 44, justifyContent: 'center', backgroundColor: C.primary, borderRadius: 12, paddingHorizontal: 22 }}>
+            <TouchableOpacity onPress={() => setSearchQuery('')} accessibilityRole="button" style={{ marginTop: 12, minHeight: 44, justifyContent: 'center', backgroundColor: C.primary, borderRadius: 12, paddingHorizontal: 22 }}>
               <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-SemiBold' }}>Effacer la recherche</Text>
             </TouchableOpacity>
           </View>
@@ -560,6 +564,30 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
               />
               );
             })}
+            {/* « Chercher un event » au bout des passes, comme sur le site :
+                meme barre que la loupe, plus pres du pouce en fin de liste. */}
+            {tab === 'past' && !searchOpen && (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => setSearchOpen(true)}
+                accessibilityRole="button"
+                style={{ marginBottom: 8, borderRadius: 18, overflow: 'hidden' }}
+              >
+                <LinearGradient
+                  colors={['#EDE4FF', 'rgba(237,228,255,0.55)']}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={{ height: HAUTEUR_CARTE_A_VENIR, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 }}
+                >
+                  <Svg width={16} height={16} viewBox="0 0 20 20" fill="none">
+                    <Path d="M8.6 1.7a6.9 6.9 0 1 0 0 13.8a6.9 6.9 0 1 0 0-13.8ZM13.8 13.8l4.9 4.9" stroke="#8B4DFF" strokeWidth={2} strokeLinecap="round" />
+                  </Svg>
+                  <Text style={{ color: '#8B4DFF', fontFamily: 'AVEstiana-Bold', fontSize: 17, lineHeight: lh(17, 22) }}>
+                    Chercher un event
+                  </Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            )}
             {/* Padding placeholder cards (mirror vitrine PAD_TO=5).
                 Sur app on padde a 4 cards visibles. 1ere placeholder en
                 tab "upcoming" = CTA "Lancer mon event". */}
