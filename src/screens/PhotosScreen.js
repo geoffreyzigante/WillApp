@@ -864,7 +864,7 @@ export function PhotosScreen({ events = [], runnerFirstName = '', onOpenSelfie, 
           activeOpacity={0.85}
           style={{ flex: 1, alignItems: 'center', paddingVertical: 8, zIndex: 2 }}
         >
-          <Text style={[s.pillText, viewFilter === 'all' && s.pillTextActive]} numberOfLines={1} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit minimumFontScale={0.85}>Tous ({photos.length})</Text>
+          <Text style={[s.pillText, viewFilter === 'all' && s.pillTextActive]} numberOfLines={1} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit minimumFontScale={0.85}>Toutes ({photos.length})</Text>
         </TouchableOpacity>
       </View>
   );
@@ -1000,7 +1000,8 @@ export function PhotosScreen({ events = [], runnerFirstName = '', onOpenSelfie, 
         </View>
       ) : photos.length === 0 ? (
         <>
-          {barreFiltres}
+          {/* Rien du tout : pas d onglets a zero, comme sur le site. */}
+          {(favCount > 0 || viewFilter !== 'me') && barreFiltres}
           {etatVide}
         </>
       ) : (
@@ -1075,10 +1076,14 @@ export function PhotosScreen({ events = [], runnerFirstName = '', onOpenSelfie, 
               const teinte = sct.tint || C.primary;
               return (
                 <View key={sct.code} style={{ marginBottom: 16 }}>
-                  {/* En-tete minimal : le nom de la course, AVEstiana, a la
-                      couleur du type. Trait retire (decision user 2026-08-31). */}
+                  {/* Nom de la course a la couleur du type, puis date et nombre
+                      de photos, comme sur le site (piste A, 15/12). Pas de
+                      trait (decision user 2026-08-31). */}
                   <View style={{ marginBottom: 8, marginTop: 2, paddingHorizontal: 2 }}>
                     <Text style={{ fontSize: 19, fontFamily: 'AVEstiana', fontStyle: 'normal', color: teinte }} numberOfLines={1}>{nomSct}</Text>
+                    <Text style={{ fontSize: 12, fontFamily: 'Montserrat', color: C.textSoft, marginTop: 1 }} numberOfLines={1}>
+                      {[dateSct ? formatDateLong(dateSct, dateFinSct).toLowerCase().replace(/^d/, 'D') : null, `${sct.photos.length} photo${sct.photos.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ')}
+                    </Text>
                   </View>
                   <PhotoGrid
                     photos={sct.photos}
