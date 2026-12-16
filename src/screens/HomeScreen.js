@@ -585,64 +585,19 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
                 </LinearGradient>
               </TouchableOpacity>
             )}
-            {/* Padding placeholder cards (mirror vitrine PAD_TO=5).
-                Sur app on padde a 4 cards visibles. 1ere placeholder en
-                tab "upcoming" = CTA "Lancer mon event". */}
-            {tab === 'upcoming' && filtered.length < 4 && (() => {
-              const missing = 4 - filtered.length;
-              return Array.from({ length: missing }).map((_, i) => {
-                const isCta = i === 0;
-                return isCta ? (
-                  <TouchableOpacity
-                    key={`cta-${i}`}
-                    activeOpacity={0.85}
-                    onPress={() => onOpenOrgRole && onOpenOrgRole('create')}
-                    style={{ marginBottom: 8, borderRadius: 18, overflow: 'hidden' }}
-                  >
-                    {/* Meme degrade que les cases du site. */}
-                    <LinearGradient
-                      colors={['#EDE4FF', 'rgba(237,228,255,0.55)']}
-                      start={{ x: 0, y: 0.5 }}
-                      end={{ x: 1, y: 0.5 }}
-                      style={{ minHeight: 108, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center' }}
-                    >
-                    <Text style={{
-                      color: '#8B4DFF',
-                      fontFamily: 'AVEstiana-Bold',
-                      fontSize: 17,
-                      textAlign: 'center',
-                      marginBottom: 8,
-                      lineHeight: lh(17, 22),
-                    }}>
-                      Envie d'utiliser Will{'\n'}sur un prochain event ?
-                    </Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <Text style={{
-                        color: C.primary,
-                        fontFamily: 'Montserrat',
-                        fontSize: 13,
-                        
-                      }}>
-                        Lancer mon event
-                      </Text>
-                      <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
-                        <Path d="m9 18 6-6-6-6" stroke={C.primary} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
-                      </Svg>
-                    </View>
-                    </LinearGradient>
-                  </TouchableOpacity>
-                ) : (
-                  <LinearGradient
-                    key={`ph-${i}`}
-                    pointerEvents="none"
-                    colors={['#EDE4FF', 'rgba(237,228,255,0.2)']}
-                    start={{ x: 0, y: 0.5 }}
-                    end={{ x: 1, y: 0.5 }}
-                    style={{ height: 108, borderRadius: 18, marginBottom: 8 }}
-                  />
-                );
-              });
-            })()}
+            {/* Cases vides apres la carte de recherche, pour completer l ecran
+                comme sur le site. Une seule carte a toucher : « Lancer mon
+                event » reste dans le menu. */}
+            {tab === 'upcoming' && Array.from({ length: Math.max(0, 3 - filtered.length) }).map((_, i) => (
+              <LinearGradient
+                key={`ph-${i}`}
+                pointerEvents="none"
+                colors={['#EDE4FF', 'rgba(237,228,255,0.2)']}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 1, y: 0.5 }}
+                style={{ height: 108, borderRadius: 18, marginBottom: 8 }}
+              />
+            ))}
           </>
         )}
       </Animated.View>
