@@ -20,6 +20,7 @@ import { s } from '../constants/styles';
 import { isUpcoming } from '../utils/format';
 import { API_URL } from '../constants/api';
 import { lh } from '../constants/typo';
+import { FLEUR_D } from '../components/AppHeader';
 
 export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpenOrgRole, tab, setTab, onOpenSearch, selfieUri, onDeleteSelfie, onOpenProfile, follows, onToggleFollow, onRefresh, runnerFirstName, selfieSkipped = false, isAuthed = false, onOpenAuthSignup, onOpenAuthLogin, selfieUploadState = 'idle', onRetryUpload, scrollToTopSignal = 0, cartTotal = 0, onOpenPanier, headerH = 0, runnerApiFetch, runnerUserId, isActive = true, eventsLoadError = false }) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -476,17 +477,24 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
         )}
         {filtered.length === 0 ? (
           q && !(eventsLoadError && events.length === 0) ? (
-          /* Recherche sans resultat : dire ce qui a ete cherche et donner la
-             sortie, comme sur le site. */
-          <View style={{ paddingVertical: 28, paddingHorizontal: 18, borderRadius: 18, backgroundColor: '#EDE7FF', alignItems: 'center' }}>
-            <Text style={{ color: C.text, fontSize: 19, lineHeight: lh(19, 24), textAlign: 'center', fontFamily: 'AVEstiana-Bold' }}>
-              {`Aucun event pour « ${searchQuery.trim()} »`}
+          /* Recherche sans resultat : fleur et loupe, comme sur le site. */
+          <View style={{ paddingVertical: 32, paddingHorizontal: 18, alignItems: 'center' }}>
+            <View style={{ width: 76, height: 76, alignItems: 'center', justifyContent: 'center' }}>
+              <Svg width={76} height={76} viewBox="0 0 126.78 126.78" style={{ position: 'absolute' }}>
+                <Path d={FLEUR_D} fill="#EDE4FF" />
+              </Svg>
+              <Svg width={26} height={26} viewBox="0 0 20 20" fill="none">
+                <Path d="M8.6 1.7a6.9 6.9 0 1 0 0 13.8a6.9 6.9 0 1 0 0-13.8ZM13.6 13.6l4.6 4.6" stroke={C.primary} strokeWidth={2} strokeLinecap="round" />
+              </Svg>
+            </View>
+            <Text style={{ color: C.text, fontSize: 22, lineHeight: lh(22, 29), textAlign: 'center', fontFamily: 'AVEstiana-Bold', marginTop: 16 }}>
+              Aucun event trouvé
             </Text>
-            <Text style={{ color: C.textSoft, fontSize: 13, lineHeight: lh(13, 19, 'Montserrat'), textAlign: 'center', fontFamily: 'Montserrat', marginTop: 8 }}>
-              Essaie un autre nom ou une ville, ou saisis le code reçu de l’organisateur.
+            <Text style={{ color: C.textSoft, fontSize: 13, lineHeight: lh(13, 19, 'Montserrat'), textAlign: 'center', fontFamily: 'Montserrat', marginTop: 6 }}>
+              Essaie un autre nom, une ville ou le code de l’organisateur.
             </Text>
-            <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={10} style={{ marginTop: 14, backgroundColor: '#fff', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 18 }}>
-              <Text style={{ color: C.primary, fontSize: 13, fontFamily: 'Montserrat-SemiBold' }}>Effacer la recherche</Text>
+            <TouchableOpacity onPress={() => setSearchQuery('')} accessibilityRole="button" style={{ marginTop: 18, minHeight: 44, justifyContent: 'center', backgroundColor: C.primary, borderRadius: 12, paddingHorizontal: 22 }}>
+              <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Montserrat-SemiBold' }}>Effacer la recherche</Text>
             </TouchableOpacity>
           </View>
           ) : tab === 'follows' ? (
