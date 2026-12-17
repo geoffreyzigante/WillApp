@@ -145,6 +145,14 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
   ).slice().sort((a, b) => {
     const da = a.event_date || '';
     const db = b.event_date || '';
+    // Suivis : le groupe prime. Un event sans date compte comme a venir, il
+    // ne doit donc pas passer derriere les passes (le filet « Passes » ne
+    // verrait alors aucune frontiere).
+    if (tab === 'follows') {
+      const aUp0 = isUpcoming(a.event_date, a.event_date_end);
+      const bUp0 = isUpcoming(b.event_date, b.event_date_end);
+      if (aUp0 !== bUp0) return aUp0 ? -1 : 1;
+    }
     // Event sans date ("Date a venir") : toujours en fin de liste. Le tri
     // lexicographique seul les remonterait en tete ('' < toute date), donc
     // devant les events reellement programmes. Meme regle que la vitrine.
