@@ -9967,11 +9967,11 @@ function App() {
             comme 3e page du carrousel, il n avait juste pas de bouton — il
             fallait passer par le menu pour y revenir. */}
         {organizerSession && (
-          <TouchableOpacity style={s.navBtn} onPress={() => { setBottomTab('events'); setOpenedEvent(null); }}>
+          <TouchableOpacity style={s.navBtn} onPress={() => { setBottomTab('events'); setOpenedEvent(null); }} accessibilityLabel="Espace organisateur">
             <View style={s.navIconWrap}>
               <Icon.GearOrg size={22} color={bottomTab === 'events' ? C.primary : C.text} />
             </View>
-            <Text style={[s.navLabel, bottomTab === 'events' && { color: C.primary, fontFamily: 'Montserrat-SemiBold' }]}>Mes events</Text>
+            <Text style={[s.navLabel, bottomTab === 'events' && { color: C.primary, fontFamily: 'Montserrat-SemiBold' }]}>Organisateur</Text>
           </TouchableOpacity>
         )}
 
