@@ -369,7 +369,7 @@ export function BurgerMenuModal({
                   </Text>
                   <Text style={styles.heroStatus} numberOfLines={2}>
                     {selfieOk
-                      ? 'Selfie enregistré — on te reconnaît sur les photos'
+                      ? 'Selfie — on te reconnaît sur les photos'
                       : 'Dépose ton selfie : Will reconnaît ton visage'}
                   </Text>
                   {/* Meme ligne de version qu en deconnecte : elle n y etait
