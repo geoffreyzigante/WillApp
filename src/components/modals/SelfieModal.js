@@ -239,7 +239,7 @@ export function SelfieModal({ visible, onClose, onSaved, userId, signupMode = fa
 // gris lisible (il etait en violet pale, presque efface), actions en
 // pastilles plates et CTA violet plein h50 — comme la connexion.
 const selfie = StyleSheet.create({
-  titre: { fontFamily: 'Montserrat', color: C.primary, fontSize: 26, marginBottom: 8 },
+  titre: { fontFamily: 'AVEstiana', fontStyle: 'normal', color: C.text, fontSize: 26, lineHeight: lh(26, 30), marginBottom: 10 },
   texte: { fontFamily: 'Montserrat',
     color: 'rgba(26,10,62,0.55)',
     fontSize: 13.5,
@@ -258,12 +258,12 @@ const selfie = StyleSheet.create({
   pastilleTexte: { color: C.primary, fontFamily: 'Montserrat-SemiBold', fontSize: 14 },
   cta: {
     height: 50,
-    borderRadius: 12,
+    borderRadius: 16,
     backgroundColor: C.primary,
     alignItems: 'center', justifyContent: 'center',
     marginTop: 14,
   },
   ctaTexte: { color: '#fff', fontFamily: 'Montserrat-SemiBold', fontSize: 15 },
   fermer: { paddingVertical: 14, alignItems: 'center', marginTop: 6 },
-  fermerTexte: { color: 'rgba(26,10,62,0.45)', fontFamily: 'Montserrat-SemiBold', fontSize: 14 },
+  fermerTexte: { color: '#8D86A3', fontFamily: 'Montserrat-SemiBold', fontSize: 14 },
 });
