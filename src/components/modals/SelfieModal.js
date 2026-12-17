@@ -261,6 +261,8 @@ const selfie = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: C.primary,
     alignItems: 'center', justifyContent: 'center',
+    // A la largeur de son texte, centre : pleine largeur n apporte rien.
+    alignSelf: 'center', paddingHorizontal: 40,
     marginTop: 14,
   },
   ctaTexte: { color: '#fff', fontFamily: 'Montserrat-SemiBold', fontSize: 15 },
