@@ -80,6 +80,12 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
   const TAB_KEYS = ['upcoming', 'past'];
   const tabIdx = Math.max(0, TAB_KEYS.indexOf(tab));
   const suivisActif = tab === 'follows';
+  // Suivis actif : le curseur s efface et les deux libelles flottent. Un filet
+  // vertical les separe, en fondu comme le reste.
+  const filetSuivis = useRef(new Animated.Value(suivisActif ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(filetSuivis, { toValue: suivisActif ? 1 : 0, duration: 220, useNativeDriver: true }).start();
+  }, [suivisActif, filetSuivis]);
   const [tabsContainerW, setTabsContainerW] = useState(0);
   // Position de la barre de filtres dans la page, pour pouvoir la remonter en
   // haut quand la recherche s ouvre (user 2026-10-25) : sinon le carousel
@@ -342,6 +348,14 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
               }}
             />
           )}
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: 'absolute', left: '50%', top: 14, bottom: 14, width: 1.5,
+              marginLeft: -0.75, borderRadius: 1, backgroundColor: '#C9B6FF',
+              opacity: filetSuivis,
+            }}
+          />
           {/* Pastille de controle segmente : sa largeur est fixe (moitie du
               conteneur), donc son libelle ne peut pas grandir sans borne.
               maxFontSizeMultiplier plafonne l agrandissement systeme, et
@@ -559,33 +573,16 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
           )
         ) : (
           <>
-            {filtered.map((event, i) => {
-              // Suivis melange a venir et passes (les a venir d abord) : un
-              // filet nomme la frontiere, seulement s il y a bien les deux.
-              const debutPasses = tab === 'follows' && i > 0
-                && isUpcoming(filtered[i - 1].event_date, filtered[i - 1].event_date_end)
-                && !isUpcoming(event.event_date, event.event_date_end);
-              return (
-                <React.Fragment key={event.code}>
-                  {debutPasses && (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, marginBottom: 16 }}>
-                      <View style={{ flex: 1, height: 1, backgroundColor: '#E5E0FF' }} />
-                      <Text style={{ color: C.textSoft, fontSize: 12, lineHeight: lh(12, 16, 'Montserrat'), fontFamily: 'Montserrat-SemiBold' }}>
-                        Passés
-                      </Text>
-                      <View style={{ flex: 1, height: 1, backgroundColor: '#E5E0FF' }} />
-                    </View>
-                  )}
-                  <EventCard
-                    event={event}
-                    onPress={() => onOpenEvent(event)}
-                    isFollowing={follows.includes(event.code)}
-                    onToggleFollow={() => onToggleFollow(event.code)}
-                    style={{ marginBottom: 8 }}
-                  />
-                </React.Fragment>
-              );
-            })}
+            {filtered.map((event) => (
+              <EventCard
+                key={event.code}
+                event={event}
+                onPress={() => onOpenEvent(event)}
+                isFollowing={follows.includes(event.code)}
+                onToggleFollow={() => onToggleFollow(event.code)}
+                style={{ marginBottom: 8 }}
+              />
+            ))}
             {/* « Chercher un event » : premiere case vide sous la liste, comme sur
                 le site. Meme barre que la loupe. */}
             {(tab === 'past' || tab === 'upcoming') && !searchOpen && (
