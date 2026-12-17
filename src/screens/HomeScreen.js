@@ -385,8 +385,8 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
           }}
         >
           <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-            <Path d="M21 21l-4.35-4.35" stroke={searchOpen ? '#fff' : C.primary} strokeWidth={1.8} strokeLinecap="round" />
-            <Path d="M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15z" stroke={searchOpen ? '#fff' : C.primary} strokeWidth={1.7} />
+            <Path d="M21 21l-4.35-4.35" stroke={searchOpen ? '#fff' : C.primary} strokeWidth={2} strokeLinecap="round" />
+            <Path d="M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15z" stroke={searchOpen ? '#fff' : C.primary} strokeWidth={2} />
           </Svg>
         </TouchableOpacity>
       </View>
@@ -551,16 +551,33 @@ export function HomeScreen({ events, onOpenEvent, onOpenSelfie, onOpenOrg, onOpe
           )
         ) : (
           <>
-            {filtered.map((event) => (
-              <EventCard
-                key={event.code}
-                event={event}
-                onPress={() => onOpenEvent(event)}
-                isFollowing={follows.includes(event.code)}
-                onToggleFollow={() => onToggleFollow(event.code)}
-                style={{ marginBottom: 8 }}
-              />
-            ))}
+            {filtered.map((event, i) => {
+              // Suivis melange a venir et passes (les a venir d abord) : un
+              // filet nomme la frontiere, seulement s il y a bien les deux.
+              const debutPasses = tab === 'follows' && i > 0
+                && isUpcoming(filtered[i - 1].event_date, filtered[i - 1].event_date_end)
+                && !isUpcoming(event.event_date, event.event_date_end);
+              return (
+                <React.Fragment key={event.code}>
+                  {debutPasses && (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, marginBottom: 16 }}>
+                      <View style={{ flex: 1, height: 1, backgroundColor: '#E5E0FF' }} />
+                      <Text style={{ color: C.textSoft, fontSize: 12, lineHeight: lh(12, 16, 'Montserrat'), fontFamily: 'Montserrat-SemiBold' }}>
+                        Passés
+                      </Text>
+                      <View style={{ flex: 1, height: 1, backgroundColor: '#E5E0FF' }} />
+                    </View>
+                  )}
+                  <EventCard
+                    event={event}
+                    onPress={() => onOpenEvent(event)}
+                    isFollowing={follows.includes(event.code)}
+                    onToggleFollow={() => onToggleFollow(event.code)}
+                    style={{ marginBottom: 8 }}
+                  />
+                </React.Fragment>
+              );
+            })}
             {/* « Chercher un event » : premiere case vide sous la liste, comme sur
                 le site. Meme barre que la loupe. */}
             {(tab === 'past' || tab === 'upcoming') && !searchOpen && (
