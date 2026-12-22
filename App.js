@@ -1274,6 +1274,28 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   // pixel noir est un pixel eteint. La detection et la capture continuent.
   const [veilleEcran, setVeilleEcran] = useState(false);
   const veilleEcranRef = useRef(false);
+  // Avant Go!, la detection ne tourne pas : rien ne poserait le voile, et un
+  // poste installe en avance gardait l ecran allume jusqu au depart. On le
+  // pose donc aussi au repos, apres 60 s sans toucher (le temps de cadrer).
+  // Le texte du voile dit alors que la capture n est PAS lancee.
+  const VEILLE_REPOS_MS = 60000;
+  const veilleReposTimerRef = useRef(null);
+  const relancerVeilleRepos = useCallback(() => {
+    if (veilleReposTimerRef.current) clearTimeout(veilleReposTimerRef.current);
+    veilleReposTimerRef.current = null;
+    if (isAutoArmedRef.current) return;
+    veilleReposTimerRef.current = setTimeout(() => {
+      veilleReposTimerRef.current = null;
+      if (isAutoArmedRef.current || veilleEcranRef.current) return;
+      veilleEcranRef.current = true;
+      setVeilleEcran(true);
+    }, VEILLE_REPOS_MS);
+  }, []);
+  useEffect(() => {
+    if (!isAutoArmed && !veilleEcran) relancerVeilleRepos();
+    else if (veilleReposTimerRef.current) { clearTimeout(veilleReposTimerRef.current); veilleReposTimerRef.current = null; }
+    return () => { if (veilleReposTimerRef.current) clearTimeout(veilleReposTimerRef.current); };
+  }, [isAutoArmed, veilleEcran, relancerVeilleRepos]);
 
   // ── GARDE ANTI-SCENE-STATIQUE ────────────────────────────────────────────
   // Probleme corrige : MAX_BURST_SHOTS borne UNE rafale, rien ne bornait leur
@@ -5148,7 +5170,7 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   const unPanneauOuvert = menuOpen || raceOpen || kmOpen;
 
   return (
-    <View style={{ flex: 1, backgroundColor: P.appBg }} onTouchStart={isAutoArmed ? reveillerApercu : undefined}>
+    <View style={{ flex: 1, backgroundColor: P.appBg }} onTouchStart={isAutoArmed ? reveillerApercu : relancerVeilleRepos}>
       <MentionDroitsModal
         visible={mentionAMontrer === true}
         nomEvent={session?.event?.name}
@@ -6160,7 +6182,7 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
         >
           <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 15, fontFamily: 'Montserrat-SemiBold' }}>Économie d'écran</Text>
           <Text style={{ fontFamily: 'Montserrat', color: 'rgba(255,255,255,0.35)', fontSize: 13, marginTop: 6, textAlign: 'center' }}>
-            La capture reste active{'\n'}Toucher pour afficher
+            {isAutoArmed ? 'La capture reste active' : "La capture n'est pas lancée"}{'\n'}Toucher pour afficher
           </Text>
         </TouchableOpacity>
       ) : null}
