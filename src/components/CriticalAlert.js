@@ -51,7 +51,7 @@ export const CRITICAL_KINDS = {
   thermal: {
     icon: '🌡️',
     title: 'Téléphone très chaud',
-    subtitle: 'Pose-le 5 min à l\'ombre. La capture reprend seule.',
+    subtitle: 'Pose-le 5 min à l\'ombre. Si la capture s\'arrête, touche Go! pour la relancer.',
     action: { label: 'OK', kind: 'dismiss' },
     dismissible: true,
   },

@@ -4,7 +4,7 @@ import {
   View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView,
   Image, Modal, Alert, ActivityIndicator, FlatList, Dimensions, RefreshControl,
   StatusBar, Platform, Animated, Keyboard, Linking,
-  AppState, Share, NativeModules, PanResponder, LayoutAnimation, BackHandler, Settings,
+  AppState, Share, NativeModules, PanResponder, LayoutAnimation, BackHandler, Settings, Vibration,
 } from 'react-native';
 // SafeAreaView de react-native ne fait RIEN sur Android : c est un composant
 // iOS, la doc le dit, et sur Android il rend un View nu. Avec
@@ -932,6 +932,22 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   // declenche captureOne. Quand false, le frame processor logue mais ne
   // tire pas. Ref pour le worklet, state pour le rendu du bouton.
   const isAutoArmedRef = useRef(false);
+  // Pourquoi la capture est arretee quand ce n est pas le photographe qui a
+  // touche Stop : 'batterie' | 'disque' | 'camera' | null. Part dans le
+  // heartbeat (pause_reason) : sans elle, le serveur voyait un poste ouvert
+  // et le croyait actif.
+  const pauseRaisonRef = useRef(null);
+  const echecsPriseRef = useRef(0);
+  const dernierAvisEchecsRef = useRef(0);
+  // Un arret decide par l app se dit A CHAQUE FOIS, avec une vibration, et
+  // remonte a l organisateur. Avant : alerte bridee 5 min, donc un second
+  // arret (apres un Go!) etait muet, et rien ne partait au serveur.
+  const signalerArretCapture = (raison, kind, titre, message) => {
+    pauseRaisonRef.current = raison;
+    try { Vibration.vibrate([0, 400, 200, 400]); } catch {}
+    try { enqueueAlert(kind).catch(() => {}); } catch {}
+    Alert.alert(titre, message);
+  };
   // Timestamp ms de la derniere capture (equivalent AsyncStorage LAST_CAPTURE_KEY
   // en RAM, pour lecture synchrone dans le heartbeat sans await).
   const lastCaptureTsRef = useRef(0);
@@ -1834,9 +1850,8 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
 
   // Battery monitoring : init + listeners.
   // Threshold 10% : pause capture (mais drain continue tant que possible) +
-  // alerte one-shot par session. Auto-restart si le benevole branche un
-  // powerbank apres la pause. throttle 5 min entre 2 alertes batterie pour
-  // ne pas spammer si le niveau oscille autour du seuil.
+  // alerte a chaque arret. PAS de reprise automatique au branchement : la
+  // capture ne s arme que sur un appui Go! (decision du 12/11/2026).
   const lastBatteryWarnAtRef = useRef(0);
   const BATTERY_PAUSE_THRESHOLD = 0.10;
   useEffect(() => {
@@ -1931,14 +1946,11 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
     if (batteryLevel <= BATTERY_PAUSE_THRESHOLD && !charging && isAutoArmedRef.current) {
       isAutoArmedRef.current = false;
       setIsAutoArmed(false);
-      const now = Date.now();
-      if (now - lastBatteryWarnAtRef.current > 5 * 60 * 1000) {
-        lastBatteryWarnAtRef.current = now;
-        Alert.alert(
-          'Batterie faible',
-          `${Math.round(batteryLevel * 100)}% restant. Capture pausee pour laisser l'upload finir. Branche un powerbank pour reprendre.`,
-        );
-      }
+      lastBatteryWarnAtRef.current = Date.now();
+      signalerArretCapture('batterie', 'pause_batterie',
+        'Capture arrêtée : batterie faible',
+        `${Math.round(batteryLevel * 100)} % restant. Branche le téléphone, puis touche Go! pour reprendre.`,
+      );
     }
   }, [batteryLevel, batteryState]);
 
@@ -1954,6 +1966,7 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   // reste la 2e ligne de defense.
   const lastDiskCriticalWarnAtRef = useRef(0);
   const [diskUsagePercent, setDiskUsagePercent] = useState(0);
+  const [diskFreeBytes, setDiskFreeBytes] = useState(null);
   useEffect(() => {
     const tick = () => {
       if (!isMountedRef.current) return;
@@ -1962,6 +1975,7 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
         const free = Paths.availableDiskSpace;
         if (typeof total !== 'number' || typeof free !== 'number' || total <= 0) return;
         setDiskUsagePercent((total - free) / total);
+        setDiskFreeBytes(free);
       } catch {}
     };
     tick();
@@ -1976,20 +1990,21 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   // Reactivation MANUELLE par le photographe une fois l'upload draine
   // (pas d'auto-restart : si on est arrive a 95%, l'auto-restart le
   // ramenerait dans la meme situation au moindre upload bloque).
+  // 22/12/2026 : le pourcentage seul arretait un iPhone 256 Go rempli a 96 %
+  // alors qu il lui restait 10 Go (5 000 photos). On exige AUSSI moins de
+  // 1 Go reellement libre — le meme seuil que l alerte « storage ».
   useEffect(() => {
-    if (diskUsagePercent >= DISK_CRITICAL_PERCENT && isAutoArmedRef.current) {
+    if (diskUsagePercent >= DISK_CRITICAL_PERCENT && diskFreeBytes != null
+        && diskFreeBytes < DISK_LOW_BYTES && isAutoArmedRef.current) {
       isAutoArmedRef.current = false;
       setIsAutoArmed(false);
-      const now = Date.now();
-      if (now - lastDiskCriticalWarnAtRef.current > 5 * 60 * 1000) {
-        lastDiskCriticalWarnAtRef.current = now;
-        Alert.alert(
-          'Stockage iPhone presque plein',
-          `${Math.round(diskUsagePercent * 100)}% du disque utilise. Capture pausee pour eviter une corruption d'ecriture. Libere de la place ou attend l'upload, puis re-arme la capture.`,
-        );
-      }
+      lastDiskCriticalWarnAtRef.current = Date.now();
+      signalerArretCapture('disque', 'pause_disque',
+        'Capture arrêtée : stockage plein',
+        `Il reste ${(diskFreeBytes / (1024 * 1024 * 1024)).toFixed(1)} Go sur le téléphone. Libère de la place ou attends la fin des envois, puis touche Go!.`,
+      );
     }
-  }, [diskUsagePercent]);
+  }, [diskUsagePercent, diskFreeBytes]);
 
   useEffect(() => {
     Animated.sequence([
@@ -3138,7 +3153,7 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
 
     // Espace disque iPhone (best effort — l'API n'est pas garantie sur toutes les versions)
     try {
-      const free = Paths.document?.availableSpace ?? Paths.cache?.availableSpace;
+      const free = Paths.availableDiskSpace;
       if (typeof free === 'number' && free > 0 && free < DISK_LOW_BYTES
           && now - lastDiskWarnAtRef.current > 10 * 60 * 1000) {
         lastDiskWarnAtRef.current = now;
@@ -4445,11 +4460,13 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
     const t = setInterval(() => setOfflineTick(c => c + 1), 15000);
     return () => clearInterval(t);
   }, [isOnline]); // eslint-disable-line react-hooks/exhaustive-deps
-  // freeDiskGB : poll toutes les 30s via Paths.document.availableSpace.
+  // freeDiskGB : poll toutes les 30s via Paths.availableDiskSpace. (Avant le
+  // 22/12/2026 : Paths.document.availableSpace, qui n existe pas dans
+  // expo-file-system 19 — freeDiskGB restait a 999 et l alerte ne partait jamais.)
   useEffect(() => {
     const readFree = () => {
       try {
-        const free = Paths.document?.availableSpace ?? Paths.cache?.availableSpace;
+        const free = Paths.availableDiskSpace;
         if (typeof free === 'number' && free > 0) {
           setFreeDiskGB(free / (1024 * 1024 * 1024));
           // Ref lue par scheduleLineCapture : le state serait fige dans la
@@ -4471,6 +4488,8 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
     const next = !isAutoArmedRef.current;
     isAutoArmedRef.current = next;
     setIsAutoArmed(next);
+    pauseRaisonRef.current = null;
+    echecsPriseRef.current = 0;
     console.log(`[auto] tap → armed=${next}`);
     Animated.sequence([
       Animated.timing(captureScale, { toValue: 0.96, duration: 80, useNativeDriver: true }),
@@ -4714,8 +4733,20 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
         if (Number.isFinite(et) && et > 0) expoStr = ` expo=1/${Math.round(1 / et)}`;
       } catch { /* EXIF absent : on logge sans */ }
       console.log(`[capture] takePhoto resolved ${sizeKb}kb in ${dt}ms${expoStr}`);
+      echecsPriseRef.current = 0;
     } catch (e) {
       console.warn(`[capture] takePhoto FAILED: ${e?.message || String(e)}`);
+      // Trois prises ratees d affilee : la camera ne produit plus rien alors
+      // que les reperes s allument. On le dit (au plus une fois par minute)
+      // et on previent l organisateur. On ne desarme pas : la prise suivante
+      // peut reussir.
+      echecsPriseRef.current += 1;
+      if (echecsPriseRef.current >= 3 && Date.now() - dernierAvisEchecsRef.current > 60000) {
+        dernierAvisEchecsRef.current = Date.now();
+        try { Vibration.vibrate([0, 400, 200, 400]); } catch {}
+        try { enqueueAlert('prises_ratees').catch(() => {}); } catch {}
+        Alert.alert('Les photos ne sortent plus', 'Plusieurs prises de vue ont échoué. Touche Stop puis Go!, ou ferme et rouvre l\'écran.');
+      }
     }
 
     if (!photo) return;
@@ -4836,6 +4867,8 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
     eventCode: session?.event?.code || null,
     pendingCount,
     armed: isAutoArmed,
+    pauseReason: isAutoArmed ? null : pauseRaisonRef.current,
+    echecsPrise: echecsPriseRef.current,
     lastUploadAt: lastCaptureTsRef?.current || null,
   };
   // Start/stop du service : 1 seule instance globale, cleanup au unmount.
@@ -5222,9 +5255,10 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
             isAutoArmedRef.current = false;
             setIsAutoArmed(false);
             const maintenant = Date.now();
+            pauseRaisonRef.current = 'camera';
             if (maintenant - derniereErreurCameraRef.current > 60000) {
               derniereErreurCameraRef.current = maintenant;
-              Alert.alert('Caméra arrêtée', "La caméra s'est interrompue (appel, autre app…). Touche Go! pour relancer la capture.");
+              signalerArretCapture('camera', 'camera_erreur', 'Caméra arrêtée', "La caméra s'est interrompue (appel, autre app…). Touche Go! pour relancer la capture.");
             }
           }}
         />

@@ -149,7 +149,7 @@ async function buildContext() {
   const [free, batteryLevel, batteryState, netState] = await Promise.all([
     (async () => {
       try {
-        const f = Paths.document?.availableSpace ?? Paths.cache?.availableSpace;
+        const f = Paths.availableDiskSpace;
         return typeof f === 'number' ? f : null;
       } catch { return null; }
     })(),
@@ -169,6 +169,9 @@ async function buildContext() {
     queue_pending: live.pendingCount || 0,
     last_upload_at: live.lastUploadAt || null,
     armed: !!live.armed,
+    // Pourquoi le poste ne photographie pas quand ce n est pas un Stop voulu.
+    pause_reason: live.pauseReason || null,
+    capture_failures: live.echecsPrise || 0,
     recovered_from_crash: !!photographerRuntime.recoveredFromCrash,
     client_ts: Date.now(),
   };
