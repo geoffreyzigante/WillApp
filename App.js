@@ -4640,7 +4640,7 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   async function retryAllFailed() {
     const next = queueRef.current.map(it =>
       it.status === 'failed'
-        ? { ...it, retries: 0, status: 'pending', nextAttemptAt: null }
+        ? { ...it, retries: 0, refus: 0, status: 'pending', nextAttemptAt: null }
         : it,
     );
     await commitQueue(next);
@@ -4675,7 +4675,7 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   async function forceUploadItem(id) {
     const next = queueRef.current.map(it =>
       it.id === id
-        ? { ...it, retries: 0, status: 'pending', nextAttemptAt: null }
+        ? { ...it, retries: 0, refus: 0, status: 'pending', nextAttemptAt: null }
         : it,
     );
     await commitQueue(next);
