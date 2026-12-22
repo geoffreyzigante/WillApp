@@ -775,10 +775,22 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   useEffect(() => { eventConfigRef.current = eventConfig; }, [eventConfig]);
 
   useEffect(() => {
+    // Reglages d essai (22/12/2026) : l app nomme son event. Si l admin a pose
+    // des reglages d essai pour CET event, le worker les fusionne par-dessus la
+    // config globale ; les autres events ne voient rien. En essai, on relit
+    // toutes les 20 s au lieu de 5 min : un reglage s essaie tout de suite.
+    let minuteur = null;
+    let arrete = false;
+    const planifier = (enEssai) => {
+      if (arrete) return;
+      minuteur = setTimeout(fetchConfig, enEssai ? 20 * 1000 : 5 * 60 * 1000);
+    };
     const fetchConfig = () => {
-      fetch(`${API_URL}/config`)
+      const code = session?.event?.code;
+      fetch(`${API_URL}/config${code ? `?event=${encodeURIComponent(code)}` : ''}`)
         .then(r => r.ok ? r.json() : null)
         .then(cfg => {
+          planifier(!!cfg?.essai);
           if (!cfg) return;
           // IMPORTANT : ne pas importer cfg.quality (serveur) qui ecrase le
           // quality local mobile (dropEnabled, weights, etc.). Conflit de
@@ -792,15 +804,15 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
           // UserDefaults lu par PhotoCaptureDelegate. iOS-only (Settings).
           try { Settings.set({ will_skip_jpeg: rest?.upload?.sendHeic === true ? 1 : 0 }); } catch {}
         })
-        .catch(() => {});
+        .catch(() => { planifier(false); });
     };
     // Fetch initial au mount + refetch toutes les 5 min pour propager les
     // changements de kill switch (Q-B01 pilote.drop_enabled) a chaud sans
     // rebuild EAS. Cost = 1 req R2 GET toutes les 5 min par appareil,
     // negligeable meme sur un event 500 coureurs.
     fetchConfig();
-    const t = setInterval(fetchConfig, 5 * 60 * 1000);
-    return () => clearInterval(t);
+    return () => { arrete = true; if (minuteur) clearTimeout(minuteur); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Format 4:3 binne du capteur principal. Heuristique ratio-moitie : sur
