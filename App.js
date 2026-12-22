@@ -169,6 +169,7 @@ import {
   hasBackgroundUploader,
   bgUploaderEmitter,
   pendingBgUploads,
+  envoyerAvecGarde,
   setOrphanUploadHandler,
   setDefaultOrphanUploadHandler,
 } from './src/services/backgroundUploader';
@@ -3388,15 +3389,24 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
         if (!copie.ok) throw new Error(copie.reason || 'copie impossible');
         uri = copie.uri;
         const blob = await (await fetch(uri)).blob();
-        const rep = await fetch(`${API_URL}/${key}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'image/jpeg',
-            Authorization: `Bearer ${token}`,
-            'X-Will-Derivative': v.entete,
-          },
-          body: blob,
-        });
+        // Delai maximal : une vignette pese quelques dizaines de ko. Sans
+        // lui, un fetch sans reponse retenait le drain entier (l echec est
+        // deja prevu : la vignette est refaite au prochain passage).
+        const ctlVignette = new AbortController();
+        const gardeVignette = setTimeout(() => ctlVignette.abort(), 30000);
+        let rep;
+        try {
+          rep = await fetch(`${API_URL}/${key}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'image/jpeg',
+              Authorization: `Bearer ${token}`,
+              'X-Will-Derivative': v.entete,
+            },
+            body: blob,
+            signal: ctlVignette.signal,
+          });
+        } finally { clearTimeout(gardeVignette); }
         if (!rep.ok) throw new Error(`HTTP ${rep.status}`);
       } catch (e) {
         // Sans vignette, le serveur sert les octets d origine : plus lourd,
@@ -3993,6 +4003,9 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
     // soit c est au tour des originaux). Sans ca on attendrait le heartbeat
     // 30 s entre chaque phase.
     let phaseLegereFaite = false;
+    // Vrai des que ce passage a reellement remis des photos a l envoi (et
+    // non differe : hors ligne, mode wifi, lot incomplet).
+    let aEnvoye = false;
     try {
       const arr = [...queueRef.current];
       const now = Date.now();
@@ -4170,6 +4183,7 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
         uploadingIds.has(it.id) ? { ...it, status: 'uploading', nextAttemptAt: null } : it
       );
       await commitQueue(initialCommit);
+      aEnvoye = true;
 
       // Tri qualite (sous-etape D) : accumule les burstTs des items kept
       // confirmes par PUT 200 OK. Le cleanup des skipped freres se fait
@@ -4329,15 +4343,17 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
               // supprimerait l original du telephone en croyant l avoir
               // envoye, alors que seule la copie a atterri.
               const uploadId = phase === 'light' ? `${item.id}${LIGHT_ID_SUFFIX}` : item.id;
-              result = await new Promise((resolve, reject) => {
-                pendingBgUploads.set(uploadId, { resolve, reject });
-                BackgroundUploaderModule
-                  .enqueueUpload(uploadUrl, srcUri, headers, uploadId)
-                  .catch((e) => {
-                    pendingBgUploads.delete(uploadId);
-                    reject(e);
-                  });
-              });
+              result = await envoyerAvecGarde(uploadId, () =>
+                BackgroundUploaderModule.enqueueUpload(uploadUrl, srcUri, headers, uploadId));
+              if (result.cale) {
+                // Pas un octet depuis 45 s : l envoi a ete annule pour ne
+                // pas retenir la file. Ce n est PAS un echec de la photo :
+                // elle retourne en attente sans entamer ses essais.
+                const m = `[upload:${phase}] cale ${item.id} : annule, retente dans 10 s`;
+                console.warn(m); addDebugLog(m);
+                arr[i] = { ...item, status: 'pending', nextAttemptAt: Date.now() + 10000 };
+                continue;
+              }
             } else {
               const blob = await (await fetch(srcUri)).blob();
               const res = await fetch(uploadUrl, { method: 'PUT', headers, body: blob });
@@ -4560,6 +4576,21 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
       // drainingRef n est remis a false que dans ce finally, un appel
       // synchrone ressortirait immediatement.
       if (phaseLegereFaite) setTimeout(() => { drainQueue(); }, 0);
+      // Des photos sont devenues pretes PENDANT ce passage : elles ne sont
+      // dans aucun lot et n ont pas de date de reprise, donc rien ne les
+      // relancait avant le battement de 30 s. On repart tout de suite.
+      // Seulement si ce passage a envoye quelque chose : un passage differe
+      // qui se relancerait lui-meme tournerait en boucle.
+      else if (aEnvoye && !generationPerimee()) {
+        const eventCourantFin = session?.event?.code;
+        const gateFin = eventConfigRef.current.upload?.gate_enabled ?? true;
+        const pretes = queueRef.current.some(it => it.processed === true
+          && it.status === 'pending'
+          && it.eventCode === eventCourantFin
+          && !it.nextAttemptAt
+          && (gateFin ? it.upload_kept === true : it.upload_skipped !== true));
+        if (pretes) setTimeout(() => { drainQueue(); }, 0);
+      }
     }
   }
 

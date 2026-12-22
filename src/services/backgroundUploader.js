@@ -11,7 +11,7 @@
 //   await BackgroundUploaderModule.enqueueUpload(url, filePath, headers, itemId);
 //   // l'event Complete arrive et resolve la promise via pendingBgUploads.
 
-import { NativeModules, NativeEventEmitter } from 'react-native';
+import { NativeModules, NativeEventEmitter, AppState } from 'react-native';
 
 export const BackgroundUploaderModule = NativeModules.BackgroundUploader;
 export const hasBackgroundUploader = !!(
@@ -86,5 +86,73 @@ if (bgUploaderEmitter) {
     if (handler) {
       try { handler(evt); } catch (e) { console.warn('[bgupload] orphan handler', e?.message || e); }
     }
+  });
+}
+
+// ─── Garde anti-calage (22/12/2026) ───────────────────────────────────────
+// La session iOS est en waitsForConnectivity : un envoi sans reseau ne
+// echoue pas, il ATTEND (jusqu a 7 jours). Le drain, lui, attend la fin de
+// son lot — une seule photo calee retenait donc toute la file, y compris les
+// photos prises ensuite.
+//
+// On ne borne pas la DUREE d un envoi (un original de 2 Mo en 4G faible peut
+// legitimement prendre une minute) : on surveille l ABSENCE DE PROGRES. Le
+// module natif publie deja BackgroundUploaderProgress, que personne
+// n ecoutait. Pas un octet pendant CALAGE_MS, app au premier plan : l envoi
+// est annule cote iOS et rendu a la file, qui le retentera.
+//
+// App en arriere-plan : on ne juge pas. iOS transfere a son rythme et les
+// minuteries JS sont gelees ; le compteur repart de zero au retour.
+export const CALAGE_MS = 45000;
+const PAS_MS = 5000;
+const derniereProgression = new Map();
+
+if (bgUploaderEmitter) {
+  bgUploaderEmitter.addListener('BackgroundUploaderProgress', (evt) => {
+    if (evt && evt.itemId) derniereProgression.set(evt.itemId, Date.now());
+  });
+}
+
+/**
+ * Lance un envoi natif et attend son resultat, sans jamais attendre un envoi
+ * cale. `enqueue` est la fonction qui remet la tache a iOS (retourne une
+ * promise). Resout { ok, status, error } comme l event Complete, ou
+ * { ok: false, status: 0, cale: true } si l envoi a ete annule pour calage.
+ */
+export function envoyerAvecGarde(uploadId, enqueue, calageMs = CALAGE_MS) {
+  return new Promise((resolve, reject) => {
+    let fini = false;
+    let depuis = Date.now();
+    let dernierTick = Date.now();
+    let minuteur = null;
+    const terminer = (fn, v) => {
+      if (fini) return;
+      fini = true;
+      if (minuteur) clearInterval(minuteur);
+      derniereProgression.delete(uploadId);
+      fn(v);
+    };
+    pendingBgUploads.set(uploadId, {
+      resolve: (v) => terminer(resolve, v),
+      reject: (e) => terminer(reject, e),
+    });
+    minuteur = setInterval(() => {
+      const maintenant = Date.now();
+      // Tick tres en retard = JS etait gele (arriere-plan) : on repart de zero.
+      const gele = maintenant - dernierTick > PAS_MS * 3;
+      dernierTick = maintenant;
+      if (gele || AppState.currentState !== 'active') { depuis = maintenant; return; }
+      const reference = Math.max(depuis, derniereProgression.get(uploadId) || 0);
+      if (maintenant - reference < calageMs) return;
+      pendingBgUploads.delete(uploadId);
+      try { BackgroundUploaderModule.cancelUpload(uploadId).catch(() => {}); } catch {}
+      terminer(resolve, { ok: false, status: 0, error: 'envoi cale', cale: true });
+    }, PAS_MS);
+    Promise.resolve()
+      .then(enqueue)
+      .catch((e) => {
+        pendingBgUploads.delete(uploadId);
+        terminer(reject, e);
+      });
   });
 }
