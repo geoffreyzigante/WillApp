@@ -159,6 +159,7 @@ import {
   deleteSidecar,
   cacheEventCover,
   loadUploadQueue,
+  lireFileUpload,
   saveUploadQueue,
   pendingDirSizeBytes,
   pendingDirSizeBytesCached,
@@ -540,6 +541,18 @@ const TITRES_SELFIE_REFUSE = {
 // commitQueue, processQueue et drainQueue d une vieille generation ne
 // touchent plus ni AsyncStorage ni le disque.
 let generationFileUpload = 0;
+// ─── Passage de relais entre deux montages de l ecran (22/12/2026) ───────
+// Sortir puis revenir sur l ecran pendant qu une photo est en traitement :
+// l ancien ecran finissait son travail mais n avait plus le droit d ecrire,
+// et le nouveau reprenait la MEME photo en parallele — photo perdue ou figee.
+//   - idsEnCoursFile : photos tenues par un traitement ou un envoi, quel que
+//     soit l ecran ; le nouvel ecran n y touche pas ;
+//   - relaisFile : l ancien ecran remet son resultat a l ecran courant, qui
+//     l applique a SA file. En attente dans patchsFileEnAttente tant que le
+//     nouvel ecran n a pas fini de charger.
+const idsEnCoursFile = new Set();
+let relaisFile = null;
+let patchsFileEnAttente = [];
 // Reveil leger apres la sortie de l ecran : si le flush de sortie part hors
 // ligne, rien ne repartait avant la prochaine entree. Un seul timer, au
 // niveau module, arrete des que la file est vide ou qu un nouvel ecran
@@ -2460,12 +2473,19 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   const [isOnline, setIsOnline] = useState(true);
   const queueRef = useRef([]);
   const drainingRef = useRef(false);
+  const idsDrainRef = useRef(null);
+  // Vrai tant que la file persistee n a pas pu etre LUE : on ne la reecrit
+  // pas (on ecraserait des photos en attente) et on ne balaie rien.
+  const fileIllisibleRef = useRef(false);
   // Generation de cette instance d ecran (cf. generationFileUpload, niveau
   // module). Incrementee UNE fois par montage ; les workers d une vieille
   // generation detectent qu ils sont perimes et ne persistent plus rien.
   const queueEpochRef = useRef(null);
   if (queueEpochRef.current === null) {
     queueEpochRef.current = ++generationFileUpload;
+    // L ecran precedent ne doit plus remettre ses resultats a un ecran
+    // disparu : ils attendent que celui-ci ait charge sa file.
+    relaisFile = null;
     // Le nouvel ecran reprend la main : le reveil post-sortie n a plus lieu d etre.
     arreterRelanceApresSortie();
   }
@@ -2512,11 +2532,30 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
     // Verrou de generation : un drain/process survivant d un MONTAGE
     // PRECEDENT ne doit plus rien persister — il ecraserait la file du
     // montage courant avec un etat perime (cf. generationFileUpload).
-    if (generationPerimee()) return;
+    if (generationPerimee()) {
+      // Ecran remplace : on ne persiste rien, mais le travail fini n est pas
+      // jete — seules les photos que CE worker a touchees sont remises a
+      // l ecran courant (les autres ont pu evoluer chez lui).
+      const avant = new Map(queueRef.current.map(it => [it.id, it]));
+      const apres = new Set(arr.map(it => it.id));
+      const patch = {
+        modifies: arr.filter(it => avant.get(it.id) !== it),
+        retires: [...avant.keys()].filter(id => !apres.has(id)),
+      };
+      queueRef.current = arr;
+      if (patch.modifies.length || patch.retires.length) {
+        if (relaisFile) { try { await relaisFile(patch); } catch {} }
+        else patchsFileEnAttente.push(patch);
+      }
+      return;
+    }
     queueRef.current = arr;     // SYNC : état mémoire à jour immédiatement
     if (isMountedRef.current) {
       setQueueStats(recomputeStats(arr));
     }
+    // File persistee illisible : la memoire fait foi, le disque n est pas
+    // touche tant que la lecture n a pas reussi (cf. chargement).
+    if (fileIllisibleRef.current) return;
     // SERIAL : chain le setItem derrière le précédent. saveUploadQueue lit
     // queueRef.current AU MOMENT DE L'EXÉCUTION du setItem (après await prev),
     // donc on persiste toujours l'état le plus à jour, jamais un snapshot
@@ -2536,9 +2575,28 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   // Si queue non vide, propose à l'utilisateur de reprendre l'upload.
   useEffect(() => {
     let alive = true;
-    (async () => {
+    let reessai = null;
+    const charger = async () => {
       ensurePendingDir();
-      const arr = await loadUploadQueue();
+      const lu = await lireFileUpload();
+      if (!alive) return;
+      if (!lu.ok && !lu.corrompue) {
+        // Lecture impossible pour l instant : on ne conclut PAS que la file
+        // est vide. Rien n est reecrit ni balaye ; on reessaie.
+        if (!fileIllisibleRef.current) {
+          fileIllisibleRef.current = true;
+          console.warn('[queue] file persistee illisible : nouvel essai dans 10 s');
+          try { enqueueAlert('file_illisible').catch(() => {}); } catch {}
+        }
+        reessai = setTimeout(charger, 10000);
+        return;
+      }
+      if (lu.corrompue) {
+        console.error('[queue] file persistee corrompue : copie de secours posee, reconstruction depuis le disque');
+        try { enqueueAlert('file_illisible', 'corrompue').catch(() => {}); } catch {}
+      }
+      const arr = lu.arr;
+      let cheminsRepares = 0;
       // Reconcile BackgroundUploader : ces itemIds sont encore en cours cote
       // iOS (URLSession.background survit aux restarts JS). On preserve leur
       // status 'uploading' au lieu de reset a 'pending' -- sinon le drain JS
@@ -2570,14 +2628,29 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
       for (const rawIt of arr) {
         // Migration : items legacy sans `processed` ont deja ete enhance/burn
         // par l'ancien pipeline -> on les marque processed:true.
-        const it = rawIt.processed === undefined
+        let it = rawIt.processed === undefined
           ? { ...rawIt, processed: true }
           : rawIt;
         // Le comptage « d'un autre event » vit dans recomputeStats (via
         // commitQueue) : une seule regle, pas deux.
-        const fileExists = (() => {
+        let fileExists = (() => {
           try { return new File(it.localUri).exists; } catch { return false; }
         })();
+        if (!fileExists) {
+          // Le chemin enregistre est absolu. Si iOS a deplace le dossier de
+          // l app (mise a jour, restauration), le fichier est toujours la,
+          // sous le nouveau dossier : on le retrouve par son nom.
+          try {
+            const nom = String(it.localUri || '').split('/').pop();
+            const dossier = String(it.localUri || '').includes(`/${PROCESSED_SUBDIR}/`) ? processedDir() : rawDir();
+            const ici = nom ? new File(dossier, nom) : null;
+            if (ici && ici.exists && ici.uri !== it.localUri) {
+              it = { ...it, localUri: ici.uri };
+              fileExists = true;
+              cheminsRepares += 1;
+            }
+          } catch {}
+        }
         if (!fileExists) {
           // raw orphan : si sidecar present, on pourrait reconstruire mais
           // sans le brut HEIC c'est inutile -> drop silencieux + cleanup sidecar.
@@ -2588,7 +2661,9 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
         // pour partir au prochain tick. Idem 'processing' (worker burn interrompu).
         // EXCEPTION : si l'itemId est encore actif dans URLSession background,
         // on preserve 'uploading' -- l'event Complete arrivera quand iOS finit.
-        if (it.status === 'uploading' && activeBgItemIds.has(it.id)) {
+        if ((it.status === 'uploading' && activeBgItemIds.has(it.id)) || idsEnCoursFile.has(it.id)) {
+          // Deuxieme cas : un traitement ou un envoi de l ecran precedent
+          // tient encore cette photo ; il remettra son resultat (relaisFile).
           cleaned.push(it);
         } else if (it.status === 'uploading' || it.status === 'processing') {
           cleaned.push({ ...it, status: 'pending', nextAttemptAt: null });
@@ -2597,14 +2672,38 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
         }
       }
       if (!alive) return;
-      await commitQueue(cleaned);
+      if (cheminsRepares > 0) console.log(`[queue] ${cheminsRepares} chemin(s) repare(s) apres deplacement du dossier de l app`);
+      // Photos prises pendant que la file etait illisible : elles ne sont
+      // qu en memoire, on les garde.
+      const dejaLa = new Set(cleaned.map(it => it.id));
+      const final = [...cleaned, ...queueRef.current.filter(it => !dejaLa.has(it.id))];
+      fileIllisibleRef.current = false;
+      await commitQueue(final);
+      // A partir d ici l ecran precedent peut remettre ses resultats.
+      const appliquer = async (patch) => {
+        if (generationPerimee()) return;
+        const retires = new Set(patch.retires || []);
+        const modifies = new Map((patch.modifies || []).map(it => [it.id, it]));
+        const presents = new Set(queueRef.current.map(it => it.id));
+        const suivant = queueRef.current
+          .filter(it => !retires.has(it.id))
+          .map(it => modifies.get(it.id) || it);
+        for (const it of modifies.values()) if (!presents.has(it.id)) suivant.push(it);
+        await commitQueue(suivant);
+        processQueue();
+        drainQueue();
+      };
+      relaisFile = appliquer;
+      const enAttente = patchsFileEnAttente;
+      patchsFileEnAttente = [];
+      for (const patch of enAttente) { try { await appliquer(patch); } catch {} }
       // Balayage des fichiers orphelins — promis par le commentaire
       // d enqueueBurstItems (« un fichier orphelin a sweep plus tard »),
       // jamais ecrit jusqu ici : les HEIC dont le sidecar avait echoue et
       // les fichiers sans item de file s accumulaient sans limite. Differe
       // (15 s) pour laisser le drain initial partir d abord.
       setTimeout(() => { balayerOrphelins(); }, 15000);
-      if (cleaned.length === 0) return;
+      if (final.length === 0) return;
       // Demarrage immediat des workers : process pour les brut, drain pour les
       // processed. Si online, les deux partent en parallele (workers separes).
       processQueue();
@@ -2615,8 +2714,9 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
       // le drain part deja ci-dessus, « Plus tard » ne faisait rien, et
       // l alerte revenait a chaque ouverture de l ecran. Le compteur
       // « N en attente » suffit.
-    })();
-    return () => { alive = false; };
+    };
+    charger();
+    return () => { alive = false; if (reessai) clearTimeout(reessai); };
   }, []);
 
   // ─── Balayage des orphelins disque ────────────────────────────────────
@@ -2627,27 +2727,82 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   //     HEIC AVANT d ecrire le sidecar puis l item (l age se lit dans l id,
   //     format {timestamp base36}_{random} de generateItemId) ;
   //   - l appartenance a la file est relue au moment du delete.
-  function balayerOrphelins() {
-    if (generationPerimee()) return;
+  //   - une photo brute qui a encore son sidecar n est PAS supprimee : elle
+  //     est remise en file (tout ce qu il faut pour l envoyer est dedans) ;
+  //   - file vide et beaucoup de fichiers : c est la file qui a ete perdue,
+  //     pas les fichiers qui sont de trop — on ne supprime rien (sauf > 7 j).
+  async function balayerOrphelins() {
+    if (generationPerimee() || fileIllisibleRef.current) return;
     try {
       const maintenant = Date.now();
       const idDepuisNom = (nom) => String(nom || '').replace(/\.(json\.tmp|json|heic|dng|jpe?g)$/i, '');
-      const tropRecent = (id) => {
+      const ageDe = (id) => {
         const ts = parseInt(String(id).split('_')[0], 36);
-        return Number.isFinite(ts) && maintenant - ts < 5 * 60 * 1000;
+        return Number.isFinite(ts) ? maintenant - ts : null;
       };
-      let supprimes = 0;
+      const tropRecent = (id) => { const a = ageDe(id); return a != null && a < 5 * 60 * 1000; };
+      const enFile = (id) => queueRef.current.some(it => it.id === id) || idsEnCoursFile.has(id);
+      const aSupprimer = [];
+      const aRemettre = [];
+      const idsRemis = new Set();
       for (const dir of [rawDir(), processedDir()]) {
+        const estRaw = dir.uri === rawDir().uri;
         let noeuds = [];
         try { if (dir.exists) noeuds = dir.list(); } catch { continue; }
         for (const node of noeuds) {
           if (!(node instanceof File)) continue;
           const nom = node.name || String(node.uri || '').split('/').pop();
           const id = idDepuisNom(nom);
-          if (!id || tropRecent(id)) continue;
-          if (queueRef.current.some(it => it.id === id)) continue;
-          try { node.delete(); supprimes += 1; } catch {}
+          if (!id || tropRecent(id) || enFile(id)) continue;
+          if (estRaw && /\.(heic|dng)$/i.test(nom)) {
+            const sc = readSidecar(id);
+            if (sc && sc.key) {
+              idsRemis.add(id);
+              aRemettre.push({
+                id,
+                localUri: node.uri,
+                eventCode: sc.eventCode || 'unknown',
+                photographerName: session?.photographer_name || session?.photographer_id || 'unknown',
+                burstTs: sc.burstTs,
+                idx: sc.idx,
+                createdAt: sc.capturedAt || maintenant,
+                retries: 0,
+                status: 'pending',
+                processed: false,
+                key: sc.key,
+                isRaw: /\.dng$/i.test(nom),
+                race: sc.race ?? null,
+                raceId: sc.raceId ?? null,
+                km: sc.km ?? null,
+                // Remise en file : on ne retrie pas, la photo part.
+                upload_kept: true,
+                remisEnFile: true,
+              });
+              continue;
+            }
+          }
+          aSupprimer.push({ node, id });
         }
+      }
+      if (aRemettre.length > 0) {
+        const deja = new Set(queueRef.current.map(it => it.id));
+        await commitQueue([...queueRef.current, ...aRemettre.filter(it => !deja.has(it.id))]);
+        console.log(`[sweep] ${aRemettre.length} photo(s) sans entree de file remise(s) en file depuis leur sidecar`);
+        try { enqueueAlert('file_reconstruite', String(aRemettre.length)).catch(() => {}); } catch {}
+        processQueue();
+      }
+      const cibles = aSupprimer.filter(x => !idsRemis.has(x.id));
+      const fileVide = queueRef.current.length === 0;
+      const suspect = fileVide && cibles.length > 10;
+      if (suspect) {
+        console.warn(`[sweep] ${cibles.length} fichiers sans file : file probablement perdue, rien n est supprime`);
+        try { enqueueAlert('file_incoherente', String(cibles.length)).catch(() => {}); } catch {}
+      }
+      let supprimes = 0;
+      for (const { node, id } of cibles) {
+        if (suspect) { const a = ageDe(id); if (a == null || a < 7 * 24 * 3600 * 1000) continue; }
+        if (enFile(id)) continue;
+        try { node.delete(); supprimes += 1; } catch {}
       }
       if (supprimes > 0) {
         console.log(`[sweep] ${supprimes} fichier(s) orphelin(s) supprime(s) de pendingDir`);
@@ -3361,18 +3516,25 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
     const verboseProcess = !!eventConfigRef.current.debug?.verboseLogs;
     if (processingRef.current) return;
     processingRef.current = true;
+    let idCourant = null;
     try {
       while (true) {
+        if (idCourant) { idsEnCoursFile.delete(idCourant); idCourant = null; }
+        // Ecran remplace : on a fini la photo en cours, le reste est a lui.
+        if (generationPerimee()) break;
         const arr = [...queueRef.current];
         const now = Date.now();
         const idx = arr.findIndex(it =>
           it && it.processed === false
+            && !idsEnCoursFile.has(it.id)
             && it.status !== 'failed'
             && it.status !== 'processing'  // garde-fou
             && (!it.nextAttemptAt || it.nextAttemptAt <= now)
         );
         if (idx === -1) break;
         const item = arr[idx];
+        idCourant = item.id;
+        idsEnCoursFile.add(item.id);
 
         // Sanity : brut present sur disque ?
         let srcExists = false;
@@ -3798,6 +3960,7 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
       console.warn('processQueue', e?.message);
     } finally {
       processingRef.current = false;
+      if (idCourant) idsEnCoursFile.delete(idCourant);
       // Si on a flip des items en processed:true, ils sont prets pour upload.
       drainQueue();
       // Reschedule un tick si un brut est en cooldown (retry burn).
@@ -4001,6 +4164,8 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
       // microsecondes mais bulletproofing).
       for (const { i } of lot) arr[i] = { ...arr[i], status: 'uploading', nextAttemptAt: null };
       const uploadingIds = new Set(lot.map(({ it }) => it.id));
+      idsDrainRef.current = uploadingIds;
+      for (const id of uploadingIds) idsEnCoursFile.add(id);
       const initialCommit = queueRef.current.map(it =>
         uploadingIds.has(it.id) ? { ...it, status: 'uploading', nextAttemptAt: null } : it
       );
@@ -4382,6 +4547,10 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
       console.warn('drainQueue', e?.message);
     } finally {
       drainingRef.current = false;
+      if (idsDrainRef.current) {
+        for (const id of idsDrainRef.current) idsEnCoursFile.delete(id);
+        idsDrainRef.current = null;
+      }
       drainStartTotalRef.current = 0;
       if (isMountedRef.current) setDrainStartTotal(0);
       // Re-trigger drain au plus proche cooldown : les retries 2/4/8s

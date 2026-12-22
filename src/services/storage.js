@@ -133,6 +133,35 @@ export async function loadUploadQueue() {
   } catch { return []; }
 }
 
+// Lecture STRICTE de la file : distingue « vide » de « illisible ».
+// loadUploadQueue rend [] dans les deux cas ; a l ouverture du poste, une
+// lecture ratee etait donc prise pour une file vide, reecrite vide, puis le
+// balayage supprimait les photos en attente. Ici :
+//   { ok: true, arr }                 lecture reussie (arr peut etre vide)
+//   { ok: false, corrompue: false }   lecture impossible pour l instant
+//   { ok: false, corrompue: true }    contenu illisible ; copie de secours posee
+export async function lireFileUpload() {
+  let raw = null;
+  let lu = false;
+  for (let essai = 0; essai < 3 && !lu; essai++) {
+    try {
+      raw = await AsyncStorage.getItem(UPLOAD_QUEUE_KEY);
+      lu = true;
+    } catch (e) {
+      console.warn('lireFileUpload', essai, e?.message);
+      await new Promise(r => setTimeout(r, 250));
+    }
+  }
+  if (!lu) return { ok: false, corrompue: false, arr: [] };
+  if (!raw) return { ok: true, arr: [] };
+  try {
+    const arr = JSON.parse(raw);
+    if (Array.isArray(arr)) return { ok: true, arr: arr.filter(it => it && typeof it === 'object') };
+  } catch {}
+  try { await AsyncStorage.setItem(`${UPLOAD_QUEUE_KEY}:corrompue`, raw); } catch {}
+  return { ok: false, corrompue: true, arr: [] };
+}
+
 export async function saveUploadQueue(arr) {
   try {
     await AsyncStorage.setItem(UPLOAD_QUEUE_KEY, JSON.stringify(arr));
