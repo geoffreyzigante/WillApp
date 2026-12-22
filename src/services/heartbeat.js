@@ -195,6 +195,12 @@ async function sendHeartbeat(apiFetch) {
   } catch {}
 }
 
+// Identifiant de l appareil s il est deja charge (lecture synchrone, pour le
+// nom de fichier des photos — cf cleAppareil.js). null avant startHeartbeat.
+export function deviceIdConnu() {
+  return lastKnownDeviceId;
+}
+
 // Public : demarre le service. contextGetter doit renvoyer :
 //   { eventCode, pendingCount, armed, lastUploadAt }
 // (deviceId est injecte ici, PhotographerScreen n a pas a le connaitre).

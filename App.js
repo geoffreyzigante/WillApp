@@ -181,7 +181,8 @@ import {
 } from './src/services/thermalMonitor';
 import CriticalAlert from './src/components/CriticalAlert';
 import { photographerRuntime } from './src/utils/photographerRuntime';
-import { startHeartbeat, enqueueAlert } from './src/services/heartbeat';
+import { startHeartbeat, enqueueAlert, deviceIdConnu } from './src/services/heartbeat';
+import { indiceCle } from './src/services/cleAppareil';
 
 // Cle AsyncStorage : 'true' tant qu on est activement en mode photographe
 // (persistee au setInPhotographerMode(true), effacee sur exit intentionnel
@@ -5076,7 +5077,10 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
     const timeStr = `${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}${String(d.getSeconds()).padStart(2,'0')}`;
     // photoKey hoisted HORS du try : sinon le catch (qui doit logger la cle
     // pour le LOST) n'y aurait pas acces (block-scoped const).
-    const photoKey = `${session.event.code}/${session.photographer_id}/${dateStr}/${timeStr}_${burstTs}_${idx}.heic`;
+    // L indice porte un numero propre a l appareil : sans lui, deux postes du
+    // meme event qui declenchent dans la meme milliseconde ecrivent la meme
+    // cle (cf cleAppareil.js).
+    const photoKey = `${session.event.code}/${session.photographer_id}/${dateStr}/${timeStr}_${burstTs}_${indiceCle(deviceIdConnu(), idx)}.heic`;
 
     // Liseré de capture, 380 ms. Declenche ici et non apres l enqueue : le
     // retour doit tomber au moment du declenchement, pas apres l ecriture
