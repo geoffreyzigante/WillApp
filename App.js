@@ -1468,7 +1468,13 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   // bande resserree (0.375), les trois photos tombent plus au centre.
   // Meme regex que le plancher d obturateur par discipline (E5).
   const estEventVelo = /v[ée]lo|cyclo|cyclis|vtt|gravel|bike|triathlon|duathlon/.test(String(session?.event?.event_type || '').toLowerCase());
-  const bandeReperesActive = estEventVelo ? 0.50 : 0.375;
+  // Reglable pour les essais (/config camera.stepBandeReperes, 0.20-0.60).
+  // 0 ou absent = automatique, c est-a-dire les valeurs validees au terrain.
+  const bandeReperesActive = (() => {
+    const b = parseFloat(eventConfig.camera?.stepBandeReperes);
+    if (Number.isFinite(b) && b >= 0.20 && b <= 0.60) return b;
+    return estEventVelo ? 0.50 : 0.375;
+  })();
   // Nombre de reperes = photos par passage. Pilote par /config
   // (camera.stepPhotosParPassage) : 1 = une ligne au centre, une photo, plus
   // rien a trier ; 3 = comportement historique. Le ZSL sert la frame du
@@ -1506,7 +1512,7 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
     if (reperesSigRef.current === sig) return;
     reperesSigRef.current = sig;
     stepTriggerRef.current = createStepTrigger({ bandeReperes: bandeReperesActive, photosParPassage, fenetreApparition, avanceEnabled, avanceLatenceMs, avanceMax });
-    console.log(`[pas] ${photosParPassage} repere(s), bande ${estEventVelo ? 'large 0.50 (velo)' : 'resserree 0.375'}, fenetre appari ±${fenetreApparition}, avance ${avanceEnabled ? `±${avanceMax}@${avanceLatenceMs}ms` : 'off'}`);
+    console.log(`[pas] ${photosParPassage} repere(s), bande ${bandeReperesActive}${estEventVelo ? ' (velo)' : ''}, fenetre appari ±${fenetreApparition}, avance ${avanceEnabled ? `±${avanceMax}@${avanceLatenceMs}ms` : 'off'}`);
   }, [bandeReperesActive, estEventVelo, photosParPassage, fenetreApparition, avanceEnabled, avanceLatenceMs, avanceMax]);
   // ── Mode de rendu ───────────────────────────────────────────────────────
   // 'rapide'  = comportement historique. Priorite vitesse cote AVFoundation :
