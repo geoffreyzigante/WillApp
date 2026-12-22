@@ -603,7 +603,7 @@ setDefaultOrphanUploadHandler(async (evt) => {
   }
 });
 
-function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photographerApiFetch }) {
+function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photographerApiFetch, onSessionExpiree }) {
   // Ecran toujours allume pendant la session photographe : evite que la veille
   // iOS suspende process/drain (les fetch upload sont coupes en background).
   // Cas terrain : benevole pose l'iPhone branche sur powerbank, capture +
@@ -2475,6 +2475,12 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   const queueRef = useRef([]);
   const drainingRef = useRef(false);
   const idsDrainRef = useRef(null);
+  // Le serveur a repondu 401 a un envoi : la session est expiree. Tant que
+  // l ecran vit avec cette session, on n envoie plus rien (chaque photo y
+  // laisserait un essai) ; les photos attendent la reconnexion.
+  const sessionRefuseeRef = useRef(false);
+  const onSessionExpireeRef = useRef(onSessionExpiree);
+  useEffect(() => { onSessionExpireeRef.current = onSessionExpiree; }, [onSessionExpiree]);
   // Vrai tant que la file persistee n a pas pu etre LUE : on ne la reecrit
   // pas (on ecraserait des photos en attente) et on ne balaie rien.
   const fileIllisibleRef = useRef(false);
@@ -3980,6 +3986,7 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
 
   async function drainQueue() {
     if (generationPerimee()) return;
+    if (sessionRefuseeRef.current) return;
     if (drainingRef.current) return;
     if (!session?.token) return;
 
@@ -4192,6 +4199,8 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
       // cleanup voit le queueRef DEFINITIF (post-merge avec items capture
       // pendant le drain).
       const confirmedKeptBurstTs = new Set();
+      // Refus du serveur constates pendant ce passage (cf. worker()).
+      const refusDefinitifs = [];
 
       async function worker() {
         while (cursor < lot.length) {
@@ -4423,6 +4432,27 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
                 const m = `[upload] OK ${item.id} (key=${item.key}) via=${hasBackgroundUploader ? 'bg' : 'fetch'}`;
                 console.log(m); addDebugLog(m);
               }
+            } else if (result.status === 401) {
+              // Session expiree : ce n est pas la photo qui est en cause, et
+              // la renvoyer ne changera rien. Elle reste en attente, sans
+              // perdre d essai ; la file repartira a la reconnexion.
+              sessionRefuseeRef.current = true;
+              arr[i] = { ...item, status: 'pending', nextAttemptAt: Date.now() + 5 * 60 * 1000 };
+              addDebugLog(`[upload:${phase}] HTTP 401 ${item.id} : session expiree, envois suspendus`);
+            } else if ([400, 403, 413, 415].includes(result.status)) {
+              // Refus du serveur : meme photo, meme reponse. Avant, elle
+              // repartait comme une panne reseau, jusqu a 50 fois. Trois
+              // essais (un pare-feu peut repondre 403 par erreur), puis la
+              // photo est mise de cote — fichier CONSERVE, visible dans les
+              // echecs, relancable a la main.
+              const refus = (item.refus || 0) + 1;
+              if (refus >= 3) {
+                arr[i] = { ...item, refus, refusStatus: result.status, status: 'failed', nextAttemptAt: null };
+                refusDefinitifs.push(result.status);
+              } else {
+                arr[i] = { ...item, refus, refusStatus: result.status, status: 'pending', nextAttemptAt: Date.now() + 30000 };
+              }
+              addDebugLog(`[upload:${phase}] HTTP ${result.status} ${item.id} : refus ${refus}/3${result.error ? ` (${result.error})` : ''}`);
             } else {
               const updated = echecUpload(item, maxRetries, phase);
               const m = `[upload:${phase}] HTTP ${result.status} ${item.id} -> retries=${updated.retries}, next=${updated.nextAttemptAt ?? 'never'}${result.error ? ` err=${result.error}` : ''}`;
@@ -4497,6 +4527,19 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
         .filter(it => !droppedIds.has(it.id))
         .map(it => updatedById.has(it.id) ? updatedById.get(it.id) : it);
       await commitQueue(finalCommit);
+      if (sessionRefuseeRef.current) {
+        try { onSessionExpireeRef.current && onSessionExpireeRef.current(); } catch {}
+      }
+      if (refusDefinitifs.length > 0) {
+        const n = refusDefinitifs.length;
+        const codes = [...new Set(refusDefinitifs)].join(', ');
+        try { enqueueAlert('envoi_refuse', `${n} photo(s), HTTP ${codes}`).catch(() => {}); } catch {}
+        try { Vibration.vibrate([0, 300, 150, 300]); } catch {}
+        Alert.alert(
+          n > 1 ? `${n} photos refusées par le serveur` : 'Une photo refusée par le serveur',
+          "Elles restent sur le téléphone, dans les échecs. Les autres photos continuent de partir. Préviens l'organisateur.",
+        );
+      }
 
       // ─── Tri qualite (sous-etape D) : cleanup safe des skipped freres ──
       // Pour chaque burstTs dont au moins un kept a ete confirme sur R2,
@@ -9925,6 +9968,7 @@ function App() {
       <PhotographerScreen
         session={session}
         photographerApiFetch={photographerApiFetch}
+        onSessionExpiree={handlePhotographerAuthFailure}
         // Bouton retour : sort du mode sans effacer la session — le
         // photographe peut revenir avec un seul tap (pas de re-saisie mdp).
         // 2026-06-25 : renvoie sur la page event correspondante (= preview
