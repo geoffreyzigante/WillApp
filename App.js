@@ -1520,7 +1520,11 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   // franchissement, donc un seul repere suffit a centrer le coureur.
   const photosParPassage = (() => {
     const n = parseInt(eventConfig.camera?.stepPhotosParPassage, 10);
-    return Number.isFinite(n) && n >= 1 && n <= 3 ? n : 3;
+    // Repli = 2, la valeur decidee pour la production le 22/12/2026. Il sert
+    // tant que /config n a pas repondu, donc toute la session d un poste
+    // ouvert hors ligne : a 3, ce poste ne photographiait pas comme les
+    // autres. Le moteur (stepTrigger) garde son propre defaut, inchange.
+    return Number.isFinite(n) && n >= 1 && n <= 3 ? n : 2;
   })();
   // Fenetre de tir immediat sur apparition (demi-largeur autour du repere).
   // /config camera.stepFenetreApparition. Defaut 0.10 = fenetre 0.40-0.60 pour
