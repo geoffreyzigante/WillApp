@@ -580,7 +580,6 @@ setDefaultOrphanUploadHandler(async (evt) => {
     const arr = await loadUploadQueue();
     const idx = arr.findIndex(it => it && it.id === vraiId);
     if (idx === -1) return;
-    const item = arr[idx];
     let next;
     if (ok && estLeger) {
       // Seule la copie legere est passee : l original reste a envoyer.
@@ -588,10 +587,14 @@ setDefaultOrphanUploadHandler(async (evt) => {
         ? { ...it, lightDone: true, status: 'pending', retries: 0, nextAttemptAt: null }
         : it);
     } else if (ok) {
-      // Original sur R2 : fichier local supprime, item sorti de la file.
-      try { new File(item.localUri).delete(); } catch {}
-      if (item.processed === false && item.id) deleteSidecar(item.id);
-      next = arr.filter((_, i) => i !== idx);
+      // Original sur R2. Ses vignettes, elles, ne sont PAS parties : c est
+      // le drain qui les depose apres l original, et il n a pas vu cet envoi
+      // se terminer. On garde donc le fichier et on marque l item : le
+      // prochain drain ne deposera que les vignettes, puis supprimera le
+      // fichier (ou le supprimera tout de suite si le serveur les fabrique).
+      next = arr.map((it, i) => i === idx
+        ? { ...it, status: 'pending', vignettesPending: true, retries: 0, nextAttemptAt: null }
+        : it);
     } else {
       // Echec : on repose l item en 'pending', le prochain montage retente.
       next = arr.map((it, i) => i === idx ? { ...it, status: 'pending', nextAttemptAt: null } : it);
@@ -1971,11 +1974,14 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
         commitQueue(next);
         scheduleRetryTick();
       } else if (ok) {
-        try { new File(item.localUri).delete(); } catch {}
+        // Original sur R2, vignettes pas encore deposees (cf. gestionnaire
+        // hors ecran) : le fichier reste, le drain depose les vignettes.
         uploadedCountRef.current += 1;
         if (isMountedRef.current) setUploadedCount(uploadedCountRef.current);
-        const next = cur.filter((_, i) => i !== idx);
-        commitQueue(next);
+        const next = cur.map((it, i) => i === idx
+          ? { ...it, status: 'pending', vignettesPending: true, retries: 0, nextAttemptAt: null }
+          : it);
+        commitQueue(next).then(() => { drainQueue(); }).catch(() => {});
       } else if (estLeger) {
         // Echec de la copie legere : on repose l item en file SANS entamer
         // son budget de retries. L original n a pas encore ete tente ; c est
@@ -2533,9 +2539,35 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
   // chacun appelant enqueueBurstItems puis commitQueue), ça garantit que les
   // écritures disque s'enchaînent dans l'ordre des appels et que la dernière
   // setItem écrit toujours l'état le plus récent.
-  const commitChainRef = useRef(Promise.resolve());
+  //
+  // Regroupement (22/12/2026) : la file ENTIERE est reecrite a chaque
+  // ecriture. Avec la chaine d avant, dix commits arrives pendant une
+  // ecriture donnaient dix ecritures a la suite, toutes du meme etat final.
+  // Il y a maintenant au plus UNE ecriture en cours et UNE en attente ; tous
+  // les commits arrives entre-temps partagent celle en attente, qui demarre
+  // apres la precedente et ecrit l etat le plus recent. Meme garantie pour
+  // l appelant : quand son await rend la main, son etat est sur le disque.
+  const ecritureEnCoursRef = useRef(null);
+  const ecritureSuivanteRef = useRef(null);
+  function persisterFile() {
+    if (ecritureSuivanteRef.current) return ecritureSuivanteRef.current;
+    const avant = ecritureEnCoursRef.current;
+    const p = (async () => {
+      await null; // laisse `p` etre affecte avant de s y referer
+      if (avant) { try { await avant; } catch {} }
+      ecritureEnCoursRef.current = p;
+      ecritureSuivanteRef.current = null;
+      try { await saveUploadQueue(queueRef.current); }
+      finally { if (ecritureEnCoursRef.current === p) ecritureEnCoursRef.current = null; }
+    })();
+    ecritureSuivanteRef.current = p;
+    return p;
+  }
 
-  async function commitQueue(arr) {
+  // memoireSeule : etat de passage qu il est inutile d ecrire (ex. le
+  // marqueur 'processing', remis a 'pending' a chaque chargement). La
+  // prochaine ecriture normale l emportera de toute facon.
+  async function commitQueue(arr, { memoireSeule = false } = {}) {
     // Verrou de generation : un drain/process survivant d un MONTAGE
     // PRECEDENT ne doit plus rien persister — il ecraserait la file du
     // montage courant avec un etat perime (cf. generationFileUpload).
@@ -2563,16 +2595,8 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
     // File persistee illisible : la memoire fait foi, le disque n est pas
     // touche tant que la lecture n a pas reussi (cf. chargement).
     if (fileIllisibleRef.current) return;
-    // SERIAL : chain le setItem derrière le précédent. saveUploadQueue lit
-    // queueRef.current AU MOMENT DE L'EXÉCUTION du setItem (après await prev),
-    // donc on persiste toujours l'état le plus à jour, jamais un snapshot
-    // stale.
-    const prev = commitChainRef.current;
-    commitChainRef.current = (async () => {
-      try { await prev; } catch {}
-      await saveUploadQueue(queueRef.current);
-    })();
-    await commitChainRef.current;
+    if (memoireSeule) return;
+    await persisterFile();
   }
 
   // Charge la queue au démarrage du screen + reconcile fichiers manquants
@@ -3575,7 +3599,7 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
         const beforeProcess = queueRef.current.map(it =>
           it.id === item.id ? { ...it, status: 'processing' } : it
         );
-        await commitQueue(beforeProcess);
+        await commitQueue(beforeProcess, { memoireSeule: true });
 
         // ─── Tri qualite local (sous-etape B) ─────────────────────────────
         // Scorer natif sur DispatchQueue serial QoS .utility, isole de la
@@ -4243,7 +4267,10 @@ function PhotographerScreen({ session, onLogout, onChangeEvent, onExit, photogra
           // pire lourd mais visible) pour ne pas retenir le fichier local.
           if (item.vignettesPending === true) {
             try {
-              const ok = await televerserVignettes(item.localUri, item.key, session.token);
+              // Le serveur fabrique lui-meme les vignettes : rien a deposer.
+              const ok = eventConfigRef.current.upload?.deviceDerivatives === false
+                ? true
+                : await televerserVignettes(item.localUri, item.key, session.token);
               if (ok || (item.retries ?? 0) + 1 >= 8) {
                 if (!ok) addDebugLog(`[vignette] abandon ${item.id} apres 8 essais`);
                 try { new File(item.localUri).delete(); } catch {}
